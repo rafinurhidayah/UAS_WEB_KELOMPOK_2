@@ -152,6 +152,30 @@ final class MasterDataModel
         return $statement->rowCount() > 0;
     }
 
+    /**
+     * Jumlah barang aktif per kategori (kolom "Barang" halaman kategori).
+     *
+     * @return array<int, int> id_kategori => jumlah barang
+     */
+    public function countItemsByCategory(): array
+    {
+        $statement = $this->pdo->query(
+            'SELECT c.id_kategori, COUNT(i.id_barang) AS jumlah
+             FROM categories c
+             LEFT JOIN facility_types t ON t.id_kategori = c.id_kategori
+             LEFT JOIN facility_items i ON i.id_jenis = t.id_jenis AND i.status_aktif = 1
+             GROUP BY c.id_kategori'
+        );
+
+        $counts = [];
+
+        foreach ($statement->fetchAll() as $row) {
+            $counts[(int) $row['id_kategori']] = (int) $row['jumlah'];
+        }
+
+        return $counts;
+    }
+
     // =================================================================
     // facility_types
     // =================================================================

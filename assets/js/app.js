@@ -97,7 +97,34 @@
   /* ---------- Dialog konfirmasi ---------- */
   const dialog = $("#confirm-dialog");
   if (dialog) {
-    $("[data-dialog-cancel]", dialog).addEventListener("click", () => dialog.close());
+    const okBtn = $("[data-dialog-ok]", dialog);
+    const titleEl = $("[data-dialog-title]", dialog);
+    const textEl = $("[data-dialog-text]", dialog);
+    let pendingForm = null;
+
+    $("[data-dialog-cancel]", dialog).addEventListener("click", () => {
+      pendingForm = null;
+      dialog.close();
+    });
+
+    $$("button[data-confirm]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        const form = btn.closest("form");
+        if (!form) return;
+        e.preventDefault();
+        pendingForm = form;
+        titleEl.textContent = btn.dataset.confirmTitle || "Konfirmasi tindakan";
+        textEl.textContent = btn.dataset.confirm || "";
+        dialog.showModal();
+      });
+    });
+
+    okBtn.addEventListener("click", () => {
+      const form = pendingForm;
+      pendingForm = null;
+      dialog.close();
+      if (form) form.submit();
+    });
   }
 
   /* ---------- Bar chart ---------- */
