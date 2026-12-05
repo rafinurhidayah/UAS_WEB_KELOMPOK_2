@@ -55,9 +55,11 @@ projek-uas-web/
 ├── index.php                      # Beranda publik (entry point)
 ├── README.md
 ├── .gitignore                     # Mengabaikan uploads/reports/*, .env, file OS
+├── AGENTS.md                      # Pedoman pengembangan proyek
 ├── docs/
 │   ├── prd.md                     # Kebutuhan produk
-│   └── design.md                  # Design system
+│   ├── design.md                  # Design system
+│   └── progress.md                # Progres pengembangan
 ├── database/
 │   ├── schema.sql                 # 9 tabel + 4 view (database pelaporan_fasilitas)
 │   └── seed.sql                   # Role, akun staf bawaan, dan master data sampel
@@ -69,13 +71,15 @@ projek-uas-web/
 │   │   ├── Auth.php               # Session, attempt/login, logout, user(), guard(), userScript()
 │   │   ├── Helper.php             # htmlspecialchars escaper, CSRF, flash, generator kode laporan
 │   │   └── Uploader.php           # Validasi MIME & ukuran foto (maks 5 MB)
+│   ├── controllers/
+│   │   ├── AdminController.php    # Handler POST Admin: CRUD kategori (store/update/deactivate/activate), guard ROLE_ADMIN, CSRF, try/catch, PRG redirect
+│   │   ├── AuthController.php     # Register Mahasiswa (id_role=1 hardcode), single login + redirect per role, logout
+│   │   └── ProfileController.php  # Handler POST profil Mahasiswa: update profil & ganti password
 │   ├── models/
 │   │   ├── UserModel.php          # CRUD user, role, password tidak pernah dikembalikan, soft delete (nonaktif)
-│   │   ├── MasterDataModel.php    # CRUD kategori, jenis fasilitas, lokasi dengan toggle status
+│   │   ├── MasterDataModel.php    # CRUD kategori, jenis fasilitas, lokasi dengan toggle status; countItemsByCategory()
 │   │   ├── FacilityItemModel.php  # Katalog barang fasilitas (kode, kondisi, lokasi, soft delete/restore)
 │   │   └── ReportModel.php        # CRUD laporan, transaksi, kode retry, stats by status/kategori, history
-│   ├── controllers/
-│   │   └── AuthController.php     # Register Mahasiswa (id_role=1 hardcode), single login + redirect per role, logout
 │   └── views/
 │       └── layouts/
 │           ├── sidebar.php        # Sidebar terpusat (digunakan semua halaman role)
@@ -86,11 +90,11 @@ projek-uas-web/
 │   │   └── style.css              # CSS global terpusat (scroll, safe-area, font, badge status)
 │   ├── img/                       # Aset gambar/ikon SVG
 │   └── js/
-│        ├── config/tailwind-config.js
-│        ├── data/facilities.js     # Data dummy (diganti API Fase 3)
-│        ├── services/              # api-client (belum ada — Fase 3)
-│        ├── components/layout.js   # App shell (sidebar + topbar)
-│        └── pages/                 # JS per halaman (mahasiswa/petugas/admin)
+│       ├── config/tailwind-config.js
+│       ├── data/facilities.js     # Data dummy (diganti API Fase 3)
+│       ├── services/              # api-client (belum ada — Fase 3)
+│       ├── components/layout.js   # App shell (sidebar + topbar)
+│       └── pages/                 # JS per halaman (mahasiswa/petugas/admin)
 ├── pages/
 │   ├── auth/                      # login.php, register.php, logout.php (3 halaman)
 │   ├── mahasiswa/                 # dashboard, daftar-fasilitas, buat-laporan, riwayat-laporan, detail-laporan, profil (6 halaman)
@@ -117,7 +121,17 @@ Jangan menambahkan elemen `<aside>` atau `<header>` baru di dalam file page. Sem
 
 ---
 
-## 3. Panduan Instalasi
+## 3. Dokumentasi Tambahan
+
+Informasi detail mengenai pengembangan sistem dapat ditemukan pada dokumen berikut:
+
+- **[PRD (Product Requirements Document)](docs/prd.md)**: Kebutuhan produk.
+- **[Design System](docs/design.md)**: Panduan desain.
+- **[Progress Log](docs/progress.md)**: Catatan perkembangan implementasi fitur.
+
+---
+
+## 4. Panduan Instalasi
 
 1. **Clone / pindahkan proyek** ke direktori web server lokal (`htdocs` untuk XAMPP atau `www` untuk Laragon), mis. `C:\laragon\www\projek uas web`.
 
@@ -148,44 +162,6 @@ Jangan menambahkan elemen `<aside>` atau `<header>` baru di dalam file page. Sem
 ### Registrasi Mahasiswa
 
 Mahasiswa dapat melakukan registrasi mandiri melalui `pages/auth/register.php`. Backend selalu menetapkan `id_role = 1` (Mahasiswa), sehingga akun Petugas/Admin **tidak dapat dibuat** dari form publik. Petugas dan Admin hanya dibuat melalui seed.sql atau oleh Admin melalui halaman manajemen pengguna.
-
----
-
-## 4. Status Progres
-
-### ✅ Sudah Selesai
-
-- 9 tabel + 4 view dalam `database/schema.sql` (database `pelaporan_fasilitas`)
-- 24 halaman UI Frontend v2 (3 auth + 6 mahasiswa + 7 petugas + 8 admin)
-- Layout terpusat: `app/views/layouts/sidebar.php` dan `topbar.php`
-- Auth: Register Mahasiswa (self-registration), Single Login dengan redirect otomatis per role, Logout, `Auth::guard()` proteksi halaman per role
-- Profil & ganti password (Mahasiswa guard)
-- Model PDO: `UserModel`, `MasterDataModel`, `FacilityItemModel`, `ReportModel`
-- `AuthController`: register, login, logout
-- Security: PDO Prepared Statements, `htmlspecialchars()`, bcrypt, CSRF, soft delete
-
-### ❌ Belum Dikerjakan
-
-#### Modul Mahasiswa
-- [ ] Halaman mahasiswa masih menggunakan data dummy / statis (`facilities.js`), belum terhubung ke `ReportModel` / `FacilityItemModel`
-- [ ] Upload foto bukti kerusakan belum terintegrasi ke backend (`Uploader` belum dipakai pada `buat-laporan.php`)
-- [ ] Dashboard statistik masih hardcoded (angka statis), belum dari `ReportModel::statsSummary()`
-
-#### Modul Petugas
-- [ ] Verifikasi laporan (ubah status Menunggu → Diverifikasi / Ditolak)
-- [ ] Update status laporan ke Diproses / Selesai
-- [ ] Manajemen data barang fasilitas (tambah, edit, nonaktifkan/restore via `FacilityItemModel`)
-- [ ] Assign petugas ke laporan
-
-#### Modul Admin
-- [ ] Manajemen pengguna (data mahasiswa, data petugas, toggle aktif/nonaktif)
-- [ ] Manajemen kategori dan lokasi fasilitas (`MasterDataModel` sudah ada, belum dihubungkan UI admin)
-- [ ] Manajemen laporan menyeluruh (lihat semua laporan semua user)
-
-#### Lainnya (Fase 3+)
-- [ ] Endpoint JSON di `api/` dan `assets/js/services/api-client.js`
-- [ ] Penggantian `facilities.js` dan data mock halaman Mahasiswa dengan data dari backend API
-- [ ] Pengujian end-to-end
 
 ---
 
