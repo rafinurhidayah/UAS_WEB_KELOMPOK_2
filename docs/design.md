@@ -393,6 +393,33 @@ Pada detail laporan, tampilkan urutan:
 - Tanggal dan catatan ditampilkan bila datanya tersedia.
 - Jangan menandai tahap sebagai selesai sebelum status benar-benar diperbarui di sistem.
 
+### 8.10 Accordion Komponen (Lokasi & Kategori)
+
+SIPERUSAK menggunakan komponen accordion untuk menampilkan data bertingkat agar antarmuka tetap bersih dan terstruktur.
+
+#### Ketentuan Desain:
+- **Hierarki Lokasi Kampus:** Gedung → Lantai → Ruangan.
+- **Hierarki Kategori Fasilitas:** Kategori → Jenis Fasilitas.
+- **Native Implementation:** Menggunakan tag HTML `<details>` dan `<summary>`.
+- **CSS:** Terisolasi melalui class `.saas-accordion` dan kelas pendukung seperti `.acc-item`, `.acc-header`, `.acc-content`, dan `.acc-row-item`.
+- **Interaksi:**
+  - Chevron kustom (ikon `chevron_right`) yang berputar saat panel dibuka.
+  - Semua accordion **tertutup secara default** saat halaman dimuat.
+  - Header menampilkan ringkasan (Gedung/Kategori), status (Aktif/Nonaktif), dan **badge** jumlah data (ruangan/jenis fasilitas).
+  - Baris data (Ruangan/Jenis Fasilitas) ditampilkan sebagai baris kompak yang responsif.
+  - Aksi Edit, Aktifkan/Nonaktifkan, dan Hapus melekat pada setiap baris data (ruangan/jenis fasilitas).
+- **Formulir:** Form CRUD di sisi kanan tetap menggunakan layout split yang konsisten.
+- **Responsivitas:** Layout tetap adaptif di desktop dan mobile.
+
+#### Ikon Jenis Fasilitas:
+- Form CREATE dan UPDATE Jenis Fasilitas kini tidak lagi meminta input keyword ikon dari Admin.
+- Baris daftar Jenis Fasilitas tidak menampilkan ikon.
+- Backend tetap menangani ikon (default `build` jika tidak ada input) untuk kebutuhan sistem di masa depan tanpa membebani Admin dengan detail teknis tersebut.
+
+### 8.11 Konsistensi CRUD
+
+Implementasi accordion **hanya mengubah cara penyajian data**, bukan struktur, logika, relasi database, atau kewenangan CRUD yang ada. Setiap aksi tombol (Edit, Aktifkan, Hapus) tetap terhubung ke record yang tepat.
+
 ---
 
 ## 9. Role-based Experience

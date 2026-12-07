@@ -2,10 +2,65 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../app/core/Auth.php';
+require_once __DIR__ . '/../../app/models/UserModel.php';
+require_once __DIR__ . '/../../app/core/Helper.php';
+require_once __DIR__ . '/../../app/config/Constants.php';
+require_once __DIR__ . '/../../app/controllers/AdminController.php';
 
-$currentUser = Auth::guard(['Admin']);
+$currentUser = Auth::guard([ROLE_ADMIN]);
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    (new AdminController())->handle();
+}
+
+$usersModel = new UserModel();
+
 $pageTitle = 'Data Petugas';
 $activeMenu = 'data-petugas';
+
+// Validasi parameter GET
+$searchRaw = $_GET['search'] ?? null;
+$search = null;
+if (is_string($searchRaw)) {
+    $trimmed = trim($searchRaw);
+    if ($trimmed !== '') {
+        $search = $trimmed;
+    }
+}
+
+$statusRaw = $_GET['status'] ?? null;
+$status = null;
+if (is_string($statusRaw) && in_array($statusRaw, STATUS_AKUN_LIST, true)) {
+    $status = $statusRaw;
+}
+
+// Build query string untuk mempertahankan filter
+$queryParams = [];
+if ($search !== null) {
+    $queryParams['search'] = $search;
+}
+if ($status !== null) {
+    $queryParams['status'] = $status;
+}
+$baseQuery = $queryParams !== [] ? '?' . http_build_query($queryParams) : '';
+
+// Mode edit: ?edit=<id> memuat data petugas ke form.
+$editPetugas = null;
+$editRaw = $_GET['edit'] ?? '';
+if (is_string($editRaw) || is_int($editRaw)) {
+    $editId = filter_var($editRaw, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if ($editId !== false && $editId !== null) {
+        $editPetugas = $usersModel->findById($editId);
+        if ($editPetugas === null || (string)($editPetugas['nama_role'] ?? '') !== ROLE_PETUGAS) {
+            $editPetugas = null;
+            Helper::flash('error', 'Petugas yang akan diedit tidak ditemukan.');
+        }
+    }
+}
+
+$petugasList = $usersModel->getByRole(ROLE_PETUGAS, $status, $search);
+
+$flashes = Helper::allFlash();
 ?>
 <!doctype html>
 <html lang="id">
@@ -25,22 +80,79 @@ $activeMenu = 'data-petugas';
 <?php require __DIR__ . '/../../app/views/layouts/sidebar.php'; ?>
 <div class="main">
   <?php require __DIR__ . '/../../app/views/layouts/topbar.php'; ?>
-  <main class="content">
+<main class="content">
+    <?php if ($flashes !== []): ?>
+      <div class="stack-sm">
+        <?php foreach ($flashes as $flash): ?>
+          <?php
+            $rawFlashType = $flash['type'] ?? 'info';
+            $flashType = in_array($rawFlashType, ['success', 'error', 'info'], true)
+                ? $rawFlashType
+                : 'info';
+            $flashStyle = match ($flashType) {
+                'success' => 'background:var(--completed-bg);color:var(--completed-text);border-color:var(--completed-border)',
+                'error'   => 'background:var(--error-bg);color:var(--error-text);border-color:var(--error-border)',
+                default   => 'background:var(--verified-bg);color:var(--verified-text);border-color:var(--verified-border)',
+            };
+            $flashIcon = match ($flashType) {
+                'success' => 'check_circle',
+                'error'   => 'error',
+                default   => 'info',
+            };
+          ?>
+          <div class="note" role="alert" style="<?= $flashStyle ?>; margin-bottom:12px">
+            <span class="material-symbols-rounded" aria-hidden="true"><?= $flashIcon ?></span>
+            <span><?= Helper::e($flash['message'] ?? '') ?></span>
+          </div>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
     <div class="page-head">
       <div class="titles"><h1 class="t-display-m">Data Petugas</h1><p class="secondary">Kelola akun petugas sarana dan prasarana.</p></div>
-      <div class="actions"><button class="btn btn-primary" type="button" ><span class="material-symbols-rounded" aria-hidden="true">person_add</span>Tambah Petugas</button></div>
     </div>
 <div data-filter-scope class="stack">
-<div class="filters"><div class="searchbox"><span class="material-symbols-rounded" aria-hidden="true">search</span><input class="input" type="search" data-search placeholder="Cari ID, nama, atau email" aria-label="Cari ID, nama, atau email"></div><div class="chips"><button type="button" class="chip active" data-chip="Semua" aria-pressed="true">Semua</button><button type="button" class="chip" data-chip="Aktif" aria-pressed="false">Aktif</button><button type="button" class="chip" data-chip="Nonaktif" aria-pressed="false">Nonaktif</button></div></div>
+<div class="filters"><form method="GET" class="searchbox"><span class="material-symbols-rounded" aria-hidden="true">search</span><input class="input" name="search" type="search" placeholder="Cari ID, nama, atau email" value="<?= Helper::e((string)($search ?? '')) ?>" aria-label="Cari ID, nama, atau email"></form><div class="chips"><a href="<?= Helper::e('data-petugas.php' . ($search !== null ? '?' . http_build_query(['search' => $search]) : '')) ?>" class="chip <?= $status === null ? 'active' : '' ?>">Semua</a><a href="<?= Helper::e('data-petugas.php?' . http_build_query(array_filter(['search' => $search, 'status' => STATUS_AKUN_AKTIF], static fn ($value) => $value !== null && $value !== ''))) ?>" class="chip <?= $status === STATUS_AKUN_AKTIF ? 'active' : '' ?>">Aktif</a><a href="<?= Helper::e('data-petugas.php?' . http_build_query(array_filter(['search' => $search, 'status' => STATUS_AKUN_NONAKTIF], static fn ($value) => $value !== null && $value !== ''))) ?>" class="chip <?= $status === STATUS_AKUN_NONAKTIF ? 'active' : '' ?>">Nonaktif</a></div></div>
 <div class="card flush"><div class="table-wrap"><table id="tbl-petugas" style="min-width:860px"><thead><tr><th scope='col'>ID Petugas</th><th scope='col'>Nama Lengkap</th><th scope='col'>Email</th><th scope='col'>Telepon</th><th scope='col'>Status</th><th scope='col'>Aksi</th></tr></thead><tbody>
-<tr data-item data-cat="Aktif"><td>PTG-001</td><td>Budi Santoso</td><td>budi.santoso@kampus.ac.id</td><td>0813-2000-1101</td><td><span class="pill aktif">Aktif</span></td><td class="actions"><div class="row"><button type="button" class="icon-btn" aria-label="Edit" title="Edit" data-edit><span class="material-symbols-rounded" aria-hidden="true">edit</span></button><button type="button" class="icon-btn" aria-label="Nonaktifkan" title="Nonaktifkan" data-confirm="Akun Budi Santoso tidak akan bisa masuk ke sistem sampai diaktifkan kembali." data-confirm-title="Nonaktifkan akun?" data-done="Akun Budi Santoso dinonaktifkan."><span class="material-symbols-rounded" aria-hidden="true">block</span></button></div></td></tr>
-<tr data-item data-cat="Aktif"><td>PTG-002</td><td>Rina Wulandari</td><td>rina.wulandari@kampus.ac.id</td><td>0812-9000-2210</td><td><span class="pill aktif">Aktif</span></td><td class="actions"><div class="row"><button type="button" class="icon-btn" aria-label="Edit" title="Edit" data-edit><span class="material-symbols-rounded" aria-hidden="true">edit</span></button><button type="button" class="icon-btn" aria-label="Nonaktifkan" title="Nonaktifkan" data-confirm="Akun Rina Wulandari tidak akan bisa masuk ke sistem sampai diaktifkan kembali." data-confirm-title="Nonaktifkan akun?" data-done="Akun Rina Wulandari dinonaktifkan."><span class="material-symbols-rounded" aria-hidden="true">block</span></button></div></td></tr>
-<tr data-item data-cat="Aktif"><td>PTG-003</td><td>Hendra Gunawan</td><td>hendra.gunawan@kampus.ac.id</td><td>0821-5500-3347</td><td><span class="pill aktif">Aktif</span></td><td class="actions"><div class="row"><button type="button" class="icon-btn" aria-label="Edit" title="Edit" data-edit><span class="material-symbols-rounded" aria-hidden="true">edit</span></button><button type="button" class="icon-btn" aria-label="Nonaktifkan" title="Nonaktifkan" data-confirm="Akun Hendra Gunawan tidak akan bisa masuk ke sistem sampai diaktifkan kembali." data-confirm-title="Nonaktifkan akun?" data-done="Akun Hendra Gunawan dinonaktifkan."><span class="material-symbols-rounded" aria-hidden="true">block</span></button></div></td></tr>
-<tr data-item data-cat="Aktif"><td>PTG-004</td><td>Maya Safitri</td><td>maya.safitri@kampus.ac.id</td><td>0857-1100-4488</td><td><span class="pill aktif">Aktif</span></td><td class="actions"><div class="row"><button type="button" class="icon-btn" aria-label="Edit" title="Edit" data-edit><span class="material-symbols-rounded" aria-hidden="true">edit</span></button><button type="button" class="icon-btn" aria-label="Nonaktifkan" title="Nonaktifkan" data-confirm="Akun Maya Safitri tidak akan bisa masuk ke sistem sampai diaktifkan kembali." data-confirm-title="Nonaktifkan akun?" data-done="Akun Maya Safitri dinonaktifkan."><span class="material-symbols-rounded" aria-hidden="true">block</span></button></div></td></tr>
-<tr data-item data-cat="Nonaktif"><td>PTG-005</td><td>Agus Setiawan</td><td>agus.setiawan@kampus.ac.id</td><td>0878-6600-5521</td><td><span class="pill">Nonaktif</span></td><td class="actions"><div class="row"><button type="button" class="icon-btn" aria-label="Edit" title="Edit" data-edit><span class="material-symbols-rounded" aria-hidden="true">edit</span></button><button type="button" class="icon-btn" aria-label="Nonaktifkan" title="Nonaktifkan" data-confirm="Akun Agus Setiawan tidak akan bisa masuk ke sistem sampai diaktifkan kembali." data-confirm-title="Nonaktifkan akun?" data-done="Akun Agus Setiawan dinonaktifkan."><span class="material-symbols-rounded" aria-hidden="true">block</span></button></div></td></tr>
-<tr class="empty-row" data-empty hidden><td colspan="6">Tidak ada data yang cocok dengan pencarian Anda.</td></tr>
-</tbody></table></div><div class="pager"><span class="t-caption muted">Menampilkan <span data-count>5</span> dari 5 petugas</span><div class="pages"><button class="page-btn active" type="button">1</button><button class="page-btn" type="button">2</button><button class="page-btn" type="button">3</button></div></div></div>
+<?php foreach ($petugasList as $u): ?>
+<tr><td><?= Helper::e((string)$u['nim_nip']) ?></td><td><?= Helper::e((string)$u['nama']) ?></td><td><?= Helper::e((string)$u['email']) ?></td><td><?= Helper::e((string)($u['no_hp'] ?? '-')) ?></td><td><span class="pill <?= ($u['status_akun'] === STATUS_AKUN_AKTIF) ? 'aktif' : '' ?>"><?= Helper::e((string)$u['status_akun']) ?></span></td><td class="actions"><div class="row">
+<a class="icon-btn" href="<?= Helper::e('data-petugas.php' . ($baseQuery !== '' ? $baseQuery . '&' : '?') . 'edit=' . (int)$u['id_user']) ?>" aria-label="Edit <?= Helper::e((string)$u['nama']) ?>" title="Edit"><span class="material-symbols-rounded" aria-hidden="true">edit</span></a>
+<form method="POST" action="data-petugas.php"><input type="hidden" name="csrf_token" value="<?= Helper::csrfToken() ?>"><input type="hidden" name="return_to" value="/pages/admin/data-petugas.php"><input type="hidden" name="action" value="<?= ($u['status_akun'] === STATUS_AKUN_AKTIF) ? 'deactivate_user' : 'activate_user' ?>"><input type="hidden" name="id_user" value="<?= (int)$u['id_user'] ?>"><button type="submit" class="icon-btn" aria-label="<?= ($u['status_akun'] === STATUS_AKUN_AKTIF) ? 'Nonaktifkan' : 'Aktifkan' ?>" title="<?= ($u['status_akun'] === STATUS_AKUN_AKTIF) ? 'Nonaktifkan' : 'Aktifkan' ?>"><span class="material-symbols-rounded" aria-hidden="true"><?= ($u['status_akun'] === STATUS_AKUN_AKTIF) ? 'block' : 'check_circle' ?></span></button></form>
+</div></td></tr>
+<?php endforeach; ?>
+<?php if (empty($petugasList)): ?><tr class="empty-row"><td colspan="6">Tidak ada data petugas ditemukan.</td></tr><?php endif; ?>
+</tbody></table></div></div>
 </div>
+
+<div class="split">
+<form class="card" id="form-petugas" method="post" action="data-petugas.php">
+  <h2 class="t-headline-sm"><?= $editPetugas !== null ? 'Edit Petugas' : 'Tambah Petugas' ?></h2>
+  <?= Helper::csrfField() ?>
+  <input type="hidden" name="return_to" value="/pages/admin/data-petugas.php">
+  <?php if ($editPetugas !== null): ?>
+  <input type="hidden" name="action" value="update_user">
+  <input type="hidden" name="id_user" value="<?= (int)$editPetugas['id_user'] ?>">
+  <?php else: ?>
+  <input type="hidden" name="action" value="store_user">
+  <input type="hidden" name="role" value="<?= ROLE_PETUGAS ?>">
+  <?php endif; ?>
+  <div class="field"><label for="f-nama">Nama Lengkap</label><input class="input" id="f-nama" name="nama" type="text" placeholder="Nama lengkap" value="<?= Helper::e($editPetugas['nama'] ?? '') ?>" required maxlength="100"></div>
+  <div class="field"><label for="f-email">Email</label><input class="input" id="f-email" name="email" type="email" placeholder="email@kampus.ac.id" value="<?= Helper::e($editPetugas['email'] ?? '') ?>" required maxlength="120"></div>
+  <div class="field"><label for="f-nip">NIP</label><input class="input" id="f-nip" name="nim_nip" type="text" placeholder="Nomor Induk Pegawai" value="<?= Helper::e($editPetugas['nim_nip'] ?? '') ?>" required maxlength="20"></div>
+  <div class="field"><label for="f-nohp">Nomor HP</label><input class="input" id="f-nohp" name="no_hp" type="text" placeholder="08xx-xxxx-xxxx" value="<?= Helper::e($editPetugas['no_hp'] ?? '') ?>" maxlength="20"></div>
+  <?php if ($editPetugas === null): ?>
+  <div class="field"><label for="f-password">Password</label><input class="input" id="f-password" name="password" type="password" placeholder="Minimal 8 karakter" required minlength="8"></div>
+  <?php endif; ?>
+  <div class="form-actions">
+    <?php if ($editPetugas !== null): ?>
+      <a class="btn btn-secondary" href="data-petugas.php">Batal</a>
+    <?php else: ?>
+      <button class="btn btn-secondary" type="reset">Batal</button>
+    <?php endif; ?>
+    <button class="btn btn-primary" type="submit"><?= $editPetugas !== null ? 'Simpan Perubahan' : 'Simpan' ?></button>
+  </div>
+</form>
+</div>
+
   </main>
 </div>
 </div>

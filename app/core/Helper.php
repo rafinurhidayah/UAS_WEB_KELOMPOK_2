@@ -93,10 +93,15 @@ final class Helper
 
         $sessionToken = $_SESSION[CSRF_SESSION_KEY] ?? null;
 
-        return is_string($sessionToken)
-            && is_string($token)
-            && $token !== ''
-            && hash_equals($sessionToken, $token);
+        if (!is_string($sessionToken) || $sessionToken === '') {
+            return false;
+        }
+
+        if (!is_string($token) || $token === '') {
+            return false;
+        }
+
+        return hash_equals($sessionToken, $token);
     }
 
     /**

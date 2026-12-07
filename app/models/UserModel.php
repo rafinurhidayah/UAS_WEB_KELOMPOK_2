@@ -22,6 +22,14 @@ final class UserModel
     /**
      * @return array<int, array<string, mixed>>
      */
+    public function getByRole(string $role, ?string $status = null, ?string $search = null): array
+    {
+        return $this->all($role, $status, $search);
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
     public function all(
         ?string $role = null,
         ?string $status = null,
@@ -143,11 +151,40 @@ final class UserModel
             throw new InvalidArgumentException('Nama, email, password, NIM/NIP, dan role wajib diisi.');
         }
 
+        if (!$this->isValidUtf8($nama)) {
+            throw new InvalidArgumentException('Nama mengandung karakter tidak valid.');
+        }
+        $namaLen = $this->utf8Strlen($nama);
+        if ($namaLen > 100) {
+            throw new InvalidArgumentException('Nama maksimal 100 karakter.');
+        }
+
+        if (!$this->isValidUtf8($email)) {
+            throw new InvalidArgumentException('Email mengandung karakter tidak valid.');
+        }
+        if ($this->utf8Strlen($email) > 120) {
+            throw new InvalidArgumentException('Email maksimal 120 karakter.');
+        }
+
+        if (!$this->isValidUtf8($nimNip)) {
+            throw new InvalidArgumentException('NIM/NIP mengandung karakter tidak valid.');
+        }
+        if ($this->utf8Strlen($nimNip) > 20) {
+            throw new InvalidArgumentException('NIM/NIP maksimal 20 karakter.');
+        }
+
+        if ($noHp !== '' && !$this->isValidUtf8($noHp)) {
+            throw new InvalidArgumentException('No HP mengandung karakter tidak valid.');
+        }
+        if ($noHp !== '' && $this->utf8Strlen($noHp) > 20) {
+            throw new InvalidArgumentException('No HP maksimal 20 karakter.');
+        }
+
         if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
             throw new InvalidArgumentException('Format email tidak valid.');
         }
 
-        if (strlen($password) < 8) {
+        if ($this->utf8Strlen($password) < 8) {
             throw new InvalidArgumentException('Password minimal 8 karakter.');
         }
 
@@ -175,6 +212,90 @@ final class UserModel
         }
 
         return (int) $this->pdo->lastInsertId();
+    }
+
+    /**
+     * Memperbarui data profil terkelola (Admin edit user) khusus untuk:
+     * nama, email, nim_nip, no_hp.
+     * Tidak mengubah role, status_akun, atau password.
+     *
+     * @param int $idUser
+     * @param array<string, mixed> $data
+     * @return bool
+     */
+    public function updateManagedProfile(int $idUser, array $data): bool
+    {
+        if ($idUser <= 0) {
+            throw new InvalidArgumentException('User tidak valid.');
+        }
+
+        $nama = trim((string) ($data['nama'] ?? ''));
+        $email = $this->normalizeEmail((string) ($data['email'] ?? ''));
+        $nimNip = trim((string) ($data['nim_nip'] ?? ''));
+        $noHp = trim((string) ($data['no_hp'] ?? ''));
+
+        if ($nama === '' || $email === '' || $nimNip === '') {
+            throw new InvalidArgumentException('Nama, email, dan NIM/NIP wajib diisi.');
+        }
+
+        if (!$this->isValidUtf8($nama)) {
+            throw new InvalidArgumentException('Nama mengandung karakter tidak valid.');
+        }
+        $namaLen = $this->utf8Strlen($nama);
+        if ($namaLen > 100) {
+            throw new InvalidArgumentException('Nama maksimal 100 karakter.');
+        }
+
+        if (!$this->isValidUtf8($email)) {
+            throw new InvalidArgumentException('Email mengandung karakter tidak valid.');
+        }
+        if ($this->utf8Strlen($email) > 120) {
+            throw new InvalidArgumentException('Email maksimal 120 karakter.');
+        }
+
+        if (!$this->isValidUtf8($nimNip)) {
+            throw new InvalidArgumentException('NIM/NIP mengandung karakter tidak valid.');
+        }
+        if ($this->utf8Strlen($nimNip) > 20) {
+            throw new InvalidArgumentException('NIM/NIP maksimal 20 karakter.');
+        }
+
+        if ($noHp !== '' && !$this->isValidUtf8($noHp)) {
+            throw new InvalidArgumentException('No HP mengandung karakter tidak valid.');
+        }
+        if ($noHp !== '' && $this->utf8Strlen($noHp) > 20) {
+            throw new InvalidArgumentException('No HP maksimal 20 karakter.');
+        }
+
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            throw new InvalidArgumentException('Format email tidak valid.');
+        }
+
+        if ($this->emailExists($email, $idUser)) {
+            throw new RuntimeException('Email sudah digunakan oleh akun lain.');
+        }
+
+        if ($this->nimNipExists($nimNip, $idUser)) {
+            throw new RuntimeException('NIM/NIP sudah digunakan oleh akun lain.');
+        }
+
+        $statement = $this->pdo->prepare(
+            'UPDATE users
+             SET nama = :nama, email = :email, nim_nip = :nim_nip, no_hp = :no_hp
+             WHERE id_user = :id'
+        );
+
+        try {
+            return $statement->execute([
+                ':nama'   => $nama,
+                ':email'  => $email,
+                ':nim_nip' => $nimNip,
+                ':no_hp'  => $noHp === '' ? null : $noHp,
+                ':id'     => $idUser,
+            ]);
+        } catch (PDOException $exception) {
+            throw $this->translateDuplicate($exception);
+        }
     }
 
     /**
@@ -374,6 +495,10 @@ final class UserModel
 
     public function updateStatus(int $id, string $status): bool
     {
+        if ($id <= 0) {
+            throw new InvalidArgumentException('User tidak valid.');
+        }
+
         if (!in_array($status, STATUS_AKUN_LIST, true)) {
             throw new InvalidArgumentException('Status akun tidak valid.');
         }
@@ -382,7 +507,9 @@ final class UserModel
             'UPDATE users SET status_akun = :status WHERE id_user = :id'
         );
 
-        return $statement->execute([':status' => $status, ':id' => $id]);
+        $statement->execute([':status' => $status, ':id' => $id]);
+
+        return $statement->rowCount() > 0;
     }
 
     /**
@@ -503,5 +630,28 @@ final class UserModel
         }
 
         return $exception;
+    }
+
+    private function isValidUtf8(string $str): bool
+    {
+        if ($str === '') {
+            return true;
+        }
+        if (function_exists('mb_check_encoding')) {
+            return mb_check_encoding($str, 'UTF-8');
+        }
+        return (bool) preg_match('//u', $str);
+    }
+
+    private function utf8Strlen(string $str): int
+    {
+        if (function_exists('mb_strlen')) {
+            return mb_strlen($str, 'UTF-8');
+        }
+        $matches = preg_match_all('/./us', $str);
+        if ($matches === false) {
+            throw new InvalidArgumentException('Gagal menghitung panjang string UTF-8.');
+        }
+        return $matches;
     }
 }

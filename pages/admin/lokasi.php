@@ -17,6 +17,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $master = new MasterDataModel();
 $locations = $master->allLocations();
 
+// Grouping
+$groupedLocations = [];
+foreach ($locations as $loc) {
+    $groupedLocations[$loc['gedung']][$loc['lantai']][] = $loc;
+}
+
 // Jumlah barang per lokasi untuk kolom "Barang"
 $itemsByLocation = $master->countItemsByLocation();
 
@@ -84,42 +90,69 @@ $flashes = Helper::allFlash();
     <?php endif; ?>
 
 <div class="split">
-<div class="card flush"><div class="table-wrap"><table id="tbl-lokasi" style="min-width:640px"><thead><tr><th scope='col'>Gedung</th><th scope='col'>Lantai</th><th scope='col'>Nama Ruangan</th><th scope='col'>Keterangan</th><th scope='col'>Barang Aktif</th><th scope='col'>Status</th><th scope='col'>Aksi</th></tr></thead><tbody>
-<?php foreach ($locations as $location): ?>
-  <?php
-    $idLokasi = (int) $location['id_lokasi'];
-    $gedung = (string) $location['gedung'];
-    $lantai = (string) $location['lantai'];
-    $ruangan = (string) $location['nama_ruangan'];
-    $keterangan = (string) ($location['keterangan'] ?? '');
-    $aktif = (int) $location['status_aktif'] === 1;
-  ?>
-<tr data-item data-cat="<?= $aktif ? 'Aktif' : 'Nonaktif' ?>">
-    <td><?= Helper::e($gedung) ?></td>
-    <td><?= Helper::e($lantai) ?></td>
-    <td><?= Helper::e($ruangan) ?></td>
-    <td><?= Helper::e($keterangan) ?></td>
-    <td><?= (int) ($itemsByLocation[$idLokasi] ?? 0) ?></td>
-    <td><?= $aktif ? '<span class="pill aktif">Aktif</span>' : '<span class="pill">Nonaktif</span>' ?></td>
-    <td class="actions"><div class="row">
-      <a class="icon-btn" href="lokasi.php?edit=<?= $idLokasi ?>" aria-label="Edit <?= Helper::e($gedung) . ' - ' . Helper::e($ruangan) ?>" title="Edit"><span class="material-symbols-rounded" aria-hidden="true">edit</span></a>
-      <form method="post" action="lokasi.php">
-        <?= Helper::csrfField() ?>
-        <input type="hidden" name="action" value="<?= $aktif ? 'deactivate_location' : 'activate_location' ?>">
-        <input type="hidden" name="id_lokasi" value="<?= $idLokasi ?>">
-        <button type="submit" class="icon-btn" aria-label="<?= $aktif ? 'Nonaktifkan' : 'Aktifkan' ?> <?= Helper::e($gedung) . ' - ' . Helper::e($ruangan) ?>" title="<?= $aktif ? 'Nonaktifkan' : 'Aktifkan' ?>"<?php if ($aktif): ?> data-confirm="Lokasi <?= Helper::e($gedung) . ' - ' . Helper::e($ruangan) ?> tidak akan tampil saat petugas menambah barang." data-confirm-title="Nonaktifkan lokasi?"<?php endif; ?>><span class="material-symbols-rounded" aria-hidden="true"><?= $aktif ? 'block' : 'check_circle' ?></span></button>
-      </form>
-      <form method="post" action="lokasi.php">
-        <?= Helper::csrfField() ?>
-        <input type="hidden" name="action" value="delete_location">
-        <input type="hidden" name="id_lokasi" value="<?= $idLokasi ?>">
-        <button type="button" class="icon-btn" aria-label="Hapus <?= Helper::e($gedung) . ' - ' . Helper::e($ruangan) ?>" title="Hapus" data-confirm="Lokasi akan dihapus secara permanen dan tidak dapat dikembalikan. Pastikan lokasi belum digunakan oleh barang atau laporan." data-confirm-title="Hapus Lokasi?" data-confirm-ok="Ya, Hapus Permanen"><span class="material-symbols-rounded" aria-hidden="true">delete</span></button>
-      </form>
-    </div></td>
-</tr>
+<div class="card flush" style="padding: 16px;"><div class="saas-accordion">
+<?php foreach ($groupedLocations as $gedung => $lantais): ?>
+  <details class="acc-item">
+    <summary class="acc-header">
+      <div class="acc-header-left">
+        <span class="material-symbols-rounded acc-chevron" aria-hidden="true">chevron_right</span>
+        <span><?= Helper::e($gedung) ?></span>
+      </div>
+      <span class="acc-badge"><?= array_sum(array_map('count', $lantais)) ?> Ruangan</span>
+    </summary>
+    <div class="acc-content">
+    <?php foreach ($lantais as $lantai => $rooms): ?>
+      <details class="acc-item-nested">
+        <summary class="acc-header acc-header-nested">
+          <div class="acc-header-left">
+            <span class="material-symbols-rounded acc-chevron" aria-hidden="true">chevron_right</span>
+            <span>Lantai <?= Helper::e($lantai) ?></span>
+          </div>
+          <span class="acc-badge"><?= count($rooms) ?> Ruangan</span>
+        </summary>
+        <div class="acc-content">
+        <?php foreach ($rooms as $location): ?>
+          <?php
+            $idLokasi = (int) $location['id_lokasi'];
+            $ruangan = (string) $location['nama_ruangan'];
+            $keterangan = (string) ($location['keterangan'] ?? '');
+            $aktif = (int) $location['status_aktif'] === 1;
+          ?>
+          <div class="acc-row-item">
+            <div class="acc-row-left">
+              <span class="acc-row-title"><?= Helper::e($ruangan) ?></span>
+              <?= $aktif ? '' : '<span class="pill" style="font-size:10px; padding:2px 6px; margin-left:8px;">Nonaktif</span>' ?>
+              <span style="font-size: 12px; color: var(--text-muted); margin-left:12px;"><?= Helper::e($keterangan) ?></span>
+            </div>
+            <div class="acc-row-right">
+              <span style="font-size:12px; font-weight:600; color:var(--primary-container);"><?= (int) ($itemsByLocation[$idLokasi] ?? 0) ?> Barang</span>
+              <div class="actions">
+                <div class="row">
+                  <a class="icon-btn" href="lokasi.php?edit=<?= $idLokasi ?>" title="Edit"><span class="material-symbols-rounded" aria-hidden="true">edit</span></a>
+                  <form method="post" action="lokasi.php" style="display:inline;">
+                    <?= Helper::csrfField() ?>
+                    <input type="hidden" name="action" value="<?= $aktif ? 'deactivate_location' : 'activate_location' ?>">
+                    <input type="hidden" name="id_lokasi" value="<?= $idLokasi ?>">
+                    <button type="submit" class="icon-btn" title="<?= $aktif ? 'Nonaktifkan' : 'Aktifkan' ?>"><span class="material-symbols-rounded" aria-hidden="true"><?= $aktif ? 'block' : 'check_circle' ?></span></button>
+                  </form>
+                  <form method="post" action="lokasi.php" style="display:inline;">
+                    <?= Helper::csrfField() ?>
+                    <input type="hidden" name="action" value="delete_location">
+                    <input type="hidden" name="id_lokasi" value="<?= $idLokasi ?>">
+                    <button type="button" class="icon-btn" title="Hapus"><span class="material-symbols-rounded" aria-hidden="true">delete</span></button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        <?php endforeach; ?>
+        </div>
+      </details>
+    <?php endforeach; ?>
+    </div>
+  </details>
 <?php endforeach; ?>
-<tr class="empty-row" data-empty hidden><td colspan="7">Tidak ada data yang cocok dengan pencarian Anda.</td></tr>
-</tbody></table></div></div>
+</div></div>
 <form class="card" id="form-lokasi" method="post" action="lokasi.php">
   <h2 class="t-headline-sm"><?= $editLocation !== null ? 'Edit Lokasi' : 'Tambah Lokasi' ?></h2>
   <?= Helper::csrfField() ?>

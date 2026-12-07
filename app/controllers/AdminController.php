@@ -6,6 +6,7 @@ require_once __DIR__ . '/../config/Database.php';
 require_once __DIR__ . '/../core/Helper.php';
 require_once __DIR__ . '/../core/Auth.php';
 require_once __DIR__ . '/../models/MasterDataModel.php';
+require_once __DIR__ . '/../models/UserModel.php';
 
 /**
  * Handler aksi POST modul Admin.
@@ -23,9 +24,14 @@ final class AdminController
 {
     private MasterDataModel $master;
 
-    public function __construct(?MasterDataModel $master = null)
+    private UserModel $users;
+
+    private ?string $redirectTarget = null;
+
+    public function __construct(?MasterDataModel $master = null, ?UserModel $users = null)
     {
         $this->master = $master ?? new MasterDataModel();
+        $this->users = $users ?? new UserModel();
     }
 
     /**
@@ -39,14 +45,23 @@ final class AdminController
 
         Auth::guard([ROLE_ADMIN]);
 
-        if (!Helper::verifyCsrf($_POST['csrf_token'] ?? null)) {
-            Helper::flash('error', 'Sesi formulir kedaluwarsa. Muat ulang halaman lalu coba lagi.');
-            Helper::redirect($this->redirectFor((string) ($_POST['action'] ?? '')));
+        // Validasi redirectTarget aman (Allowlist)
+        $allowed = ['/pages/admin/data-mahasiswa.php', '/pages/admin/data-petugas.php', '/pages/admin/lokasi.php', '/pages/admin/kategori.php', '/pages/admin/dashboard.php'];
+        $returnTo = (string) ($_POST['return_to'] ?? '');
+        if (in_array($returnTo, $allowed, true)) {
+            $this->redirectTarget = $returnTo;
         }
 
         $action = (string) ($_POST['action'] ?? '');
 
         try {
+            // Validasi CSRF sebelum dispatch action
+            $csrfToken = $_POST['csrf_token'] ?? null;
+            if (!is_string($csrfToken)) {
+                throw new RuntimeException('Token CSRF tidak valid.');
+            }
+            Helper::requireCsrf($csrfToken);
+
             match ($action) {
                 'store_category'      => $this->storeCategory(),
                 'update_category'     => $this->updateCategory(),
@@ -63,6 +78,10 @@ final class AdminController
                 'deactivate_facility_type' => $this->setFacilityTypeStatus(false),
                 'activate_facility_type'   => $this->setFacilityTypeStatus(true),
                 'delete_facility_type'     => $this->deleteFacilityType(),
+                'deactivate_user'          => $this->setUserStatus(false),
+                'activate_user'            => $this->setUserStatus(true),
+                'store_user'               => $this->storeUser(),
+                'update_user'              => $this->updateUser(),
                 default               => throw new InvalidArgumentException('Aksi tidak dikenal.'),
             };
         } catch (PDOException $exception) {
@@ -200,6 +219,32 @@ final class AdminController
         Helper::flash('success', 'Lokasi dihapus secara permanen.');
     }
 
+    /**
+     * Membaca dan memvalidasi input string POST secara ketat (menolak array, objek, non-scalar).
+     */
+    private function postString(string $key, string $default = '', bool $trim = true): string
+    {
+        if (!isset($_POST[$key])) {
+            return $default;
+        }
+
+        $value = $_POST[$key];
+
+        if (is_array($value) || is_object($value) || is_resource($value)) {
+            throw new InvalidArgumentException('Format input tidak valid.');
+        }
+
+        if (is_bool($value)) {
+            $value = $value ? '1' : '0';
+        }
+
+        if (!is_scalar($value)) {
+            throw new InvalidArgumentException('Format input tidak valid.');
+        }
+
+        $str = (string) $value;
+        return $trim ? trim($str) : $str;
+    }
     private function locationId(): int
     {
         $raw = $_POST['id_lokasi'] ?? '';
@@ -299,6 +344,182 @@ final class AdminController
         Helper::flash('success', 'Jenis fasilitas dihapus secara permanen.');
     }
 
+    // =================================================================
+    // Manajemen pengguna (aktivasi / penonaktifan akun)
+    // =================================================================
+
+    /**
+     * Nonaktifkan/aktifkan akun Mahasiswa atau Petugas.
+     *
+     * Operasi target dibatasi pada role Mahasiswa dan Petugas (PRD 4.3).
+     * Admin tidak dapat menonaktifkan akunnya sendiri, dan target role
+     * Admin ditolak sekalipun POST dimanipulasi manual.
+     */
+    private function setUserStatus(bool $active): void
+    {
+        $targetId = $this->userId();
+        $target = $this->users->findById($targetId);
+
+        if ($target === null) {
+            throw new InvalidArgumentException('Akun tidak ditemukan.');
+        }
+
+        $targetRole = (string) ($target['nama_role'] ?? '');
+        if (!in_array($targetRole, [ROLE_MAHASISWA, ROLE_PETUGAS], true)) {
+            throw new InvalidArgumentException('Hanya akun Mahasiswa atau Petugas yang dapat dikelola.');
+        }
+
+        if (!$active && Auth::id() === $targetId) {
+            throw new InvalidArgumentException('Anda tidak dapat menonaktifkan akun sendiri.');
+        }
+
+        // Tentukan halaman redirect berdasarkan role target yang sudah divalidasi
+        $this->redirectTarget = ($targetRole === ROLE_PETUGAS)
+            ? '/pages/admin/data-petugas.php'
+            : '/pages/admin/data-mahasiswa.php';
+
+        $desiredStatus = $active ? STATUS_AKUN_AKTIF : STATUS_AKUN_NONAKTIF;
+        $currentStatus = (string) ($target['status_akun'] ?? '');
+
+        if ($currentStatus === $desiredStatus) {
+            $label = (string) ($target['nama'] ?? '');
+            Helper::flash('info', 'Akun ' . $label . ' sudah ' . ($active ? 'aktif' : 'nonaktif') . '.');
+            return;
+        }
+
+        $updated = $this->users->updateStatus($targetId, $desiredStatus);
+
+        if (!$updated) {
+            throw new RuntimeException('Gagal memperbarui status akun.');
+        }
+
+        $label = (string) ($target['nama'] ?? '');
+        Helper::flash('success', $active
+            ? 'Akun ' . $label . ' diaktifkan.'
+            : 'Akun ' . $label . ' dinonaktifkan.');
+    }
+
+    private function userId(): int
+    {
+        $raw = $_POST['id_user'] ?? '';
+        $id = filter_var($raw, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        if ($id === false || $id === null) {
+            throw new InvalidArgumentException('ID pengguna tidak valid.');
+        }
+
+        return $id;
+    }
+
+    private function storeUser(): void
+    {
+        $nama = $this->postString('nama');
+        $email = strtolower($this->postString('email'));
+        $nimNip = $this->postString('nim_nip');
+        $noHp = $this->postString('no_hp');
+        $password = $this->postString('password', '', false);
+
+        $roleName = $this->postString('role');
+        if ($roleName === '') {
+            $roleName = $this->postString('nama_role');
+        }
+
+        if ($roleName === '' || !in_array($roleName, [ROLE_MAHASISWA, ROLE_PETUGAS], true)) {
+            throw new InvalidArgumentException('Role wajib dikirim dan hanya boleh Mahasiswa atau Petugas.');
+        }
+
+        if ($nama === '' || $email === '' || $nimNip === '' || $password === '') {
+            throw new InvalidArgumentException('Nama, email, NIM/NIP, dan password wajib diisi.');
+        }
+
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            throw new InvalidArgumentException('Format email tidak valid.');
+        }
+
+        $roles = $this->users->roles();
+        $idRole = 0;
+        foreach ($roles as $r) {
+            if (($r['nama_role'] ?? '') === $roleName) {
+                $idRole = (int) ($r['id_role'] ?? 0);
+                break;
+            }
+        }
+
+        if ($idRole <= 0) {
+            throw new InvalidArgumentException('Role yang dipilih tidak valid.');
+        }
+
+        $this->redirectTarget = ($roleName === ROLE_PETUGAS)
+            ? '/pages/admin/data-petugas.php'
+            : '/pages/admin/data-mahasiswa.php';
+
+        if ($this->users->emailExists($email)) {
+            throw new RuntimeException('Email sudah terdaftar.');
+        }
+
+        if ($this->users->nimNipExists($nimNip)) {
+            throw new RuntimeException('NIM/NIP sudah terdaftar.');
+        }
+
+        $this->users->create([
+            'id_role'     => $idRole,
+            'nama'        => $nama,
+            'email'       => $email,
+            'password'    => $password,
+            'nim_nip'     => $nimNip,
+            'no_hp'       => $noHp,
+            'status_akun' => STATUS_AKUN_AKTIF,
+        ]);
+
+        Helper::flash('success', 'Akun ' . $nama . ' berhasil ditambahkan.');
+    }
+
+    private function updateUser(): void
+    {
+        $targetId = $this->userId();
+        $target = $this->users->findById($targetId);
+
+        if ($target === null) {
+            throw new InvalidArgumentException('Akun tidak ditemukan.');
+        }
+
+        $targetRole = (string) ($target['nama_role'] ?? '');
+        if (!in_array($targetRole, [ROLE_MAHASISWA, ROLE_PETUGAS], true)) {
+            throw new InvalidArgumentException('Hanya akun Mahasiswa atau Petugas yang dapat dikelola.');
+        }
+
+        $this->redirectTarget = ($targetRole === ROLE_PETUGAS)
+            ? '/pages/admin/data-petugas.php'
+            : '/pages/admin/data-mahasiswa.php';
+
+        $nama = $this->postString('nama');
+        $email = strtolower($this->postString('email'));
+        $nimNip = $this->postString('nim_nip');
+        $noHp = $this->postString('no_hp');
+
+        if ($nama === '' || $email === '' || $nimNip === '') {
+            throw new InvalidArgumentException('Nama, email, dan NIM/NIP wajib diisi.');
+        }
+
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            throw new InvalidArgumentException('Format email tidak valid.');
+        }
+
+        $updated = $this->users->updateManagedProfile($targetId, [
+            'nama'    => $nama,
+            'email'   => $email,
+            'nim_nip' => $nimNip,
+            'no_hp'   => $noHp,
+        ]);
+
+        if (!$updated) {
+            Helper::flash('error', 'Gagal memperbarui data akun.');
+            return;
+        }
+
+        Helper::flash('success', 'Data akun ' . $nama . ' berhasil diperbarui.');
+    }
+
     /**
      * Halaman asal aksi untuk redirect Post/Redirect/Get.
      *
@@ -307,6 +528,10 @@ final class AdminController
      */
     private function redirectFor(string $action): string
     {
+        if ($this->redirectTarget !== null) {
+            return $this->redirectTarget;
+        }
+
         if (str_contains($action, 'location')) {
             return '/pages/admin/lokasi.php';
         }
