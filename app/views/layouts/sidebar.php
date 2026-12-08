@@ -37,6 +37,7 @@ if (!defined('BASE_URL')) {
         <a class="nav-item <?= $active === 'data-mahasiswa' ? 'active' : '' ?>" href="<?= BASE_URL ?>/pages/admin/data-mahasiswa.php"><span class="material-symbols-rounded" aria-hidden="true">school</span>Data Mahasiswa</a>
         <a class="nav-item <?= $active === 'data-petugas' ? 'active' : '' ?>" href="<?= BASE_URL ?>/pages/admin/data-petugas.php"><span class="material-symbols-rounded" aria-hidden="true">engineering</span>Data Petugas</a>
         <a class="nav-item <?= $active === 'kategori' ? 'active' : '' ?>" href="<?= BASE_URL ?>/pages/admin/kategori.php"><span class="material-symbols-rounded" aria-hidden="true">category</span>Kategori Fasilitas</a>
+        <a class="nav-item <?= $active === 'data-barang' ? 'active' : '' ?>" href="<?= BASE_URL ?>/pages/admin/data-barang.php"><span class="material-symbols-rounded" aria-hidden="true">inventory_2</span>Data Barang</a>
         <a class="nav-item <?= $active === 'lokasi' ? 'active' : '' ?>" href="<?= BASE_URL ?>/pages/admin/lokasi.php"><span class="material-symbols-rounded" aria-hidden="true">location_on</span>Lokasi Kampus</a>
         <a class="nav-item <?= $active === 'profil' ? 'active' : '' ?>" href="<?= BASE_URL ?>/pages/admin/profil.php"><span class="material-symbols-rounded" aria-hidden="true">person</span>Profil</a>
     <?php endif; ?>

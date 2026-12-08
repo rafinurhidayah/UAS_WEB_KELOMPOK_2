@@ -103,7 +103,7 @@ final class FacilityItemModel
         $conditions = [];
         $params = [];
 
-        if (!empty($filters['search'])) {
+        if (isset($filters['search']) && $filters['search'] !== '') {
             $searchLike = '%' . trim((string) $filters['search']) . '%';
             $conditions[] = '(i.kode_barang LIKE :search_kode OR i.nama_label LIKE :search_label OR t.nama_fasilitas LIKE :search_jenis OR l.gedung LIKE :search_gedung OR l.nama_ruangan LIKE :search_ruangan)';
             $params[':search_kode'] = $searchLike;
@@ -113,22 +113,22 @@ final class FacilityItemModel
             $params[':search_ruangan'] = $searchLike;
         }
 
-        if (!empty($filters['id_jenis'])) {
+        if (isset($filters['id_jenis']) && $filters['id_jenis'] !== '') {
             $conditions[] = 'i.id_jenis = :id_jenis';
             $params[':id_jenis'] = (int) $filters['id_jenis'];
         }
 
-        if (!empty($filters['id_kategori'])) {
+        if (isset($filters['id_kategori']) && $filters['id_kategori'] !== '') {
             $conditions[] = 't.id_kategori = :id_kategori';
             $params[':id_kategori'] = (int) $filters['id_kategori'];
         }
 
-        if (!empty($filters['id_lokasi'])) {
+        if (isset($filters['id_lokasi']) && $filters['id_lokasi'] !== '') {
             $conditions[] = 'i.id_lokasi = :id_lokasi';
             $params[':id_lokasi'] = (int) $filters['id_lokasi'];
         }
 
-        if (!empty($filters['kondisi'])) {
+        if (isset($filters['kondisi']) && $filters['kondisi'] !== '') {
             $kondisi = (string) $filters['kondisi'];
             if (!in_array($kondisi, KONDISI_LIST, true)) {
                 throw new InvalidArgumentException('Kondisi fasilitas tidak valid.');
@@ -407,6 +407,87 @@ final class FacilityItemModel
         $statement = $this->pdo->query(
             'SELECT COUNT(*) FROM facility_items WHERE status_aktif = 1'
         );
+
+        return (int) $statement->fetchColumn();
+    }
+
+    public function countAll(array $filters = []): int
+    {
+        $sql = 'SELECT COUNT(*) FROM facility_items i
+                INNER JOIN facility_types t ON t.id_jenis = i.id_jenis
+                INNER JOIN locations l ON l.id_lokasi = i.id_lokasi
+                INNER JOIN users u ON u.id_user = i.created_by';
+        $params = [];
+        $hasWhere = false;
+
+        if (isset($filters['id_kategori']) && $filters['id_kategori'] !== '') {
+            if (!$hasWhere) {
+                $sql .= ' WHERE t.id_kategori = :id_kategori';
+                $hasWhere = true;
+            } else {
+                $sql .= ' AND t.id_kategori = :id_kategori';
+            }
+            $params[':id_kategori'] = (int) $filters['id_kategori'];
+        }
+
+        if (isset($filters['id_lokasi']) && $filters['id_lokasi'] !== '') {
+            if (!$hasWhere) {
+                $sql .= ' WHERE i.id_lokasi = :id_lokasi';
+                $hasWhere = true;
+            } else {
+                $sql .= ' AND i.id_lokasi = :id_lokasi';
+            }
+            $params[':id_lokasi'] = (int) $filters['id_lokasi'];
+        }
+
+        if (isset($filters['kondisi']) && $filters['kondisi'] !== '') {
+            $kondisi = (string) $filters['kondisi'];
+            if (!in_array($kondisi, KONDISI_LIST, true)) {
+                throw new InvalidArgumentException('Kondisi fasilitas tidak valid.');
+            }
+            if (!$hasWhere) {
+                $sql .= ' WHERE i.kondisi = :kondisi';
+                $hasWhere = true;
+            } else {
+                $sql .= ' AND i.kondisi = :kondisi';
+            }
+            $params[':kondisi'] = $kondisi;
+        }
+
+        if (isset($filters['status_aktif']) && $filters['status_aktif'] !== '') {
+            if (!$hasWhere) {
+                $sql .= ' WHERE i.status_aktif = :status_aktif';
+                $hasWhere = true;
+            } else {
+                $sql .= ' AND i.status_aktif = :status_aktif';
+            }
+            $params[':status_aktif'] = ((int) (bool) $filters['status_aktif']) === 1 ? 1 : 0;
+        }
+
+        if (isset($filters['search']) && $filters['search'] !== '') {
+            $searchLike = '%' . trim((string) $filters['search']) . '%';
+            if (!$hasWhere) {
+                $sql .= ' WHERE (i.kode_barang LIKE :search_kode
+                     OR i.nama_label LIKE :search_label
+                     OR t.nama_fasilitas LIKE :search_jenis
+                     OR l.gedung LIKE :search_gedung
+                     OR l.nama_ruangan LIKE :search_ruangan)';
+            } else {
+                $sql .= ' AND (i.kode_barang LIKE :search_kode
+                     OR i.nama_label LIKE :search_label
+                     OR t.nama_fasilitas LIKE :search_jenis
+                     OR l.gedung LIKE :search_gedung
+                     OR l.nama_ruangan LIKE :search_ruangan)';
+            }
+            $params[':search_kode'] = $searchLike;
+            $params[':search_label'] = $searchLike;
+            $params[':search_jenis'] = $searchLike;
+            $params[':search_gedung'] = $searchLike;
+            $params[':search_ruangan'] = $searchLike;
+        }
+
+        $statement = $this->pdo->prepare($sql);
+        $statement->execute($params);
 
         return (int) $statement->fetchColumn();
     }

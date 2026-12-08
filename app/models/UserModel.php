@@ -537,6 +537,22 @@ final class UserModel
     }
 
     /**
+     * Menghitung jumlah user berdasarkan nama role.
+     */
+    public function countByRole(string $roleName): int
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT COUNT(*)
+             FROM users u
+             INNER JOIN roles r ON r.id_role = u.id_role
+             WHERE r.nama_role = :role'
+        );
+        $statement->execute([':role' => $roleName]);
+
+        return (int) $statement->fetchColumn();
+    }
+
+    /**
      * @return array<int, array{id_role: int, nama_role: string}>
      */
     public function roles(): array

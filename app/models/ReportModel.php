@@ -560,20 +560,23 @@ final class ReportModel
             $params[':id_lokasi'] = (int) $filters['id_lokasi'];
         }
 
-        if (!empty($filters['search'])) {
-            $searchLike = '%' . trim((string) $filters['search']) . '%';
-            $conditions[] = '(v.kode_laporan LIKE :search_kode
-                              OR v.deskripsi LIKE :search_deskripsi
-                              OR v.nama_label LIKE :search_label
-                              OR v.nama_pelapor LIKE :search_pelapor
-                              OR v.gedung LIKE :search_gedung
-                              OR v.nama_ruangan LIKE :search_ruangan)';
-            $params[':search_kode'] = $searchLike;
-            $params[':search_deskripsi'] = $searchLike;
-            $params[':search_label'] = $searchLike;
-            $params[':search_pelapor'] = $searchLike;
-            $params[':search_gedung'] = $searchLike;
-            $params[':search_ruangan'] = $searchLike;
+        if (isset($filters['search']) && is_scalar($filters['search'])) {
+            $searchValue = trim((string) $filters['search']);
+            if ($searchValue !== '') {
+                $searchLike = '%' . $searchValue . '%';
+                $conditions[] = '(v.kode_laporan LIKE :search_kode
+                                  OR v.deskripsi LIKE :search_deskripsi
+                                  OR v.nama_label LIKE :search_label
+                                  OR v.nama_pelapor LIKE :search_pelapor
+                                  OR v.gedung LIKE :search_gedung
+                                  OR v.nama_ruangan LIKE :search_ruangan)';
+                $params[':search_kode'] = $searchLike;
+                $params[':search_deskripsi'] = $searchLike;
+                $params[':search_label'] = $searchLike;
+                $params[':search_pelapor'] = $searchLike;
+                $params[':search_gedung'] = $searchLike;
+                $params[':search_ruangan'] = $searchLike;
+            }
         }
 
         if (!empty($filters['tanggal_awal'])) {

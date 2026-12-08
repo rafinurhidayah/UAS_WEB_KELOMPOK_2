@@ -100,6 +100,113 @@ Dokumen ini mencatat perkembangan implementasi fitur SIPERUSAK.
     | Token CSRF kosong | PASS |
     | Token CSRF berbentuk array | PASS |
 
+- **Modul Admin — Slice 1: Manajemen Laporan (Daftar Laporan Read-Only):**
+  - Implementasi halaman `pages/admin/manajemen-laporan.php` dinamis menggunakan `ReportModel`.
+  - Integrasi `ReportModel::all()` dan `countAll()` untuk penyajian data laporan dari database.
+  - Fitur pencarian server-side (mendukung keyword `"0"` dan penanganan input non-scalar/array secara aman di `ReportModel::buildWhere()`).
+  - Filter status laporan lengkap (Semua, Menunggu, Diverifikasi, Diproses, Selesai, Ditolak).
+  - Pagination 10 data per halaman dengan normalisasi parameter URL (hanya membawa `q`, `status`, dan `page`).
+  - Keamanan: Validasi ketat parameter `GET`, allowlist mapping class badge status menggunakan konstanta, dan escaping output via `Helper::e()`.
+  - **Pengujian Browser (terkonfirmasi):**
+    - Data dari database tampil: **PASS**
+    - Pencarian laporan: **PASS**
+    - Filter status (Semua, Menunggu, Diverifikasi, Diproses, Selesai, Ditolak): **PASS**
+    - Pagination satu halaman: **PASS**
+    - Hasil pencarian kosong: **PASS**
+    - Pagination multi-halaman: **Belum diuji** (database hanya berisi 1 laporan)
+    - Pencarian keyword `"0"` melalui browser: **Belum dikonfirmasi**
+  - **Pemeriksaan Sintaks & Keamanan:**
+    - PHP syntax check `manajemen-laporan.php`: **PASS**
+    - PHP syntax check `ReportModel.php`: **PASS**
+
+- **Modul Admin — Slice 2: Detail Laporan dan Aksi Admin:**
+  - Halaman detail laporan (`pages/admin/detail-laporan.php`) menampilkan data laporan, informasi pelapor (`nim_pelapor`), foto bukti, dan riwayat perubahan status.
+  - Admin dapat melakukan override status ke semua nilai dalam `STATUS_LAPORAN_LIST` (tidak terbatas `STATUS_LAPORAN_FLOW`).
+  - Pemilihan status yang sama tidak memicu perubahan maupun penulisan riwayat baru (early return).
+  - Status "Ditolak" mewajibkan catatan (validasi server-side dan client-side).
+  - Penugasan dan penghapusan penugasan Petugas melalui form Assign Petugas terpisah dengan fallback redirect aman jika laporan tidak ditemukan.
+  - Validasi ID laporan, RBAC Admin, CSRF, dan perlindungan open redirect: **PASS**.
+  - Redirect pasca-aksi kembali ke halaman detail dengan `BASE_URL` yang benar: **PASS**.
+  - **Pengujian Browser (7 skenario):** **PASS**.
+  - Pemeriksaan sintaks: `node --check assets/js/pages/admin/detail-laporan.js` **PASS**, PHP syntax check `AdminController.php` dan `detail-laporan.php` **PASS**.
+
+- **Modul Admin — Dashboard Admin Dinamis:**
+  - Dashboard (`pages/admin/dashboard.php`) menampilkan statistik laporan, distribusi status, laporan per kategori, dan laporan terbaru dari database.
+  - Pengambilan data melalui `AdminController::getDashboardData()` sebagai pemanggilan model melalui controller (sesuai pola MVC).
+  - Statistik laporan menggunakan `ReportModel::statsSummary()`, `statsByCategory()`, dan `latest(5)`.
+  - Total Mahasiswa dan Petugas diperoleh via `UserModel::countByRole()`.
+  - Grafik status dan kategori menggunakan data database dengan bar-width dinamis (`data-w` attribute).
+  - Tabel laporan terbaru menampilkan maksimal 5 laporan beserta tautan detail dengan ID yang benar.
+  - Semua output dinamis di-escape menggunakan `Helper::e()`.
+  - Menggunakan pola CSS `.bar-fill[data-w]` dan JavaScript animasi yang sudah ada di `app.js`.
+  - **Pengujian Browser (8 skenario):**
+    - Statistik total laporan, Menunggu, Diproses, Selesai: **PASS**
+    - Grafik status dengan proporsi yang benar: **PASS**
+    - Grafik kategori laporan: **PASS**
+    - Tabel laporan terbaru dengan data database: **PASS**
+    - Link detail laporan dengan ID yang benar: **PASS**
+    - Akses tidak otorisasi (Mahasiswa/Petugas): **PASS**
+    - Responsivitas desktop (grid 4 kolom → 2 kolom): **PASS**
+    - Responsivitas mobile (statistik 2 kolom): **PASS**
+  - Pemeriksaan sintaks: PHP syntax check `dashboard.php` dan `AdminController.php` **PASS**.
+
+- **Modul Admin — Slice 1: READ-ONLY Pemantauan Inventaris (Data Barang):**
+  - Halaman `pages/admin/data-barang.php` menampilkan tabel kode barang, nama barang, kategori, jenis fasilitas, kondisi, lokasi (gedung/ruangan), dan status (Aktif/Nonaktif).
+  - Pencarian server-side mencakup kode barang, nama barang, jenis fasilitas, gedung, dan ruangan.
+  - Filter kategori, kondisi, serta status aktif/nonaktif yang dapat dikombinasikan dengan tombol **Terapkan Filter**.
+  - Tombol **Reset** mengembalikan seluruh data ke kondisi awal semua filter bersih.
+  - Pagination server-side 10 data per halaman dengan normalisasi parameter URL.
+  - Perbaikan query `countAll()` dan konsistensi filter status di `FacilityItemModel.php`.
+  - Perbaikan penerjemahan status dropdown: Semua (`''`), Aktif (`'1'`), Nonaktif (`'0'`).
+  - Perbaikan warning **Undefined array key "id_kategori"** dengan menggunakan variabel `$selectedCategory` untuk semua akses view.
+  - Keamanan: RBAC Admin, PDO Prepared Statements, dan output escaping via `Helper::e()`.
+  - UI mengikuti design system SIPERUSAK dengan tombol `btn btn-primary` dan `filter-btn`, serta spacing `flex-between`.
+  - **Pengujian Browser:**
+    - Pencarian (kunci/kata kunci): **PASS**
+    - Filter status Semua, Aktif, Nonaktif: **PASS**
+    - Filter kategori: **PASS**
+    - Filter kondisi: **PASS**
+    - Kombinasi filter (kategori + kondisi, pencarian + status, dll.): **PASS**
+    - Tombol Reset: **PASS**
+    - Tampilan 6 data dengan pagination: **PASS** (database berisi 6 barang)
+    - Pagination alignment angka: **PASS**
+    - Filter + pagination bersamaan: **PASS**
+    - Responsivitas tabel dan pagination: **PASS**
+  - **Pemeriksaan Tabel & UI:**
+    - Spasi card-head ke table-wrap: **PASS** (gap 16px)
+    - Padding tabel 14/18px: **PASS**
+    - Hover row animasi: **PASS**
+    - Aksi edit pada setiap baris: **PASS**
+    - Badge status aktif/nonaktif: **PASS**
+  - **Pemeriksaan Sintaks:**
+    - PHP syntax check `data-barang.php`: **PASS**
+
+- **Modul Admin — Slice 2: CRUD Barang Fasilitas (Create & Update):**
+  - Backend: Implementasi `storeItem()` dan `updateItem()` di `AdminController.php` lengkap dengan validasi relasi kategori-jenis, unik kode barang, panjang input (kode max 20 karakter, nama label max 120 karakter), kondisi valid dari `KONDISI_LIST`, dan user feedback yang jelas.
+  - Frontend: Dialog modal **Tambah Barang** (`modal-tambah-barang`) dan **Edit Barang** (`modal-edit-barang`) dengan form 2 kolom (`grid-2`), dropdown kategori → jenis dinamis, dan status kondisi.
+  - Status aktif tidak dapat dimanipulasi oleh admin (hardcoded `1` pada create, tidak ada field status pada update).
+  - Keamanan: CSRF token via `Helper::csrfField()`, escaping output dengan `Helper::e()`, JSON encoding aman (`JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT`).
+  - UI: Tombol **Tambah Barang** di header, toolbar reorganaisasi dengan `.titles` wrapper, spacing `.card.flush` diperbaiki (gap 16px antara card-head dan table-wrap), tabel dengan padding 14/18px, animasi hover pada row.
+  - **Pengujian Browser:**
+    - Tambah Barang sukses dengan data valid: **PASS**
+    - Validasi duplikat kode barang: **PASS**
+    - Validasi panjang input (kode max 20/karakter, nama max 120): **PASS**
+    - Edit Barang memuat data yang benar: **PASS**
+    - Update Barang berhasil: **PASS**
+    - CSRF proteksi pada form: **PASS**
+    - Modal Tambah/Edit menampilkan data yang benar: **PASS**
+    - Dropdown kategori → jenis dinamis: **PASS**
+    - Status aktif tidak dapat dimanipulasi: **PASS** (hardcoded)
+  - **Pemeriksaan Keamanan:**
+    - RBAC: `Auth::guard(['admin'])` pada data-barang.php: **PASS**
+    - CSRF: `Helper::requireCsrf()` di AdminController::handle(): **PASS**
+    - XSS escaping: `Helper::e()` untuk semua output: **PASS**
+    - JSON encoding aman: **PASS**
+  - **Pemeriksaan Sintaks:**
+    - PHP syntax check `data-barang.php`: **PASS**
+    - PHP syntax check `AdminController.php`: **PASS**
+    - CSS valid: **PASS**
+
 ## B. Sedang Dikerjakan
 
 *(Belum ada pekerjaan yang sedang dikerjakan.)*
@@ -117,11 +224,6 @@ Dokumen ini mencatat perkembangan implementasi fitur SIPERUSAK.
 - [ ] Manajemen barang fasilitas (`FacilityItemModel`).
 - [ ] Assign petugas.
 
-### Modul Admin
-- [ ] Manajemen laporan menyeluruh.
-- [ ] Dashboard Admin dinamis.
-- [ ] Halaman pemantauan Data Barang Admin.
-
 ### Infrastruktur & Pengujian
 - [ ] Endpoint JSON API (`/api`).
 - [ ] Pengujian End-to-End.
@@ -131,5 +233,6 @@ Dokumen ini mencatat perkembangan implementasi fitur SIPERUSAK.
 1. CRUD Lokasi.
 2. Manajemen pengguna (backend selesai, frontend integrasi selesai).
 3. Manajemen laporan.
-4. Dashboard Admin dinamis.
-5. Halaman pemantauan Data Barang Admin.
+4. Dashboard Admin Dinamis - **Selesai**.
+5. Halaman pemantauan Data Barang Admin (READ-ONLY selesai).
+6. CRUD Barang Fasilitas (Create & Update) - **Selesai** (dengan pagination, alignment, dan responsivitas).
