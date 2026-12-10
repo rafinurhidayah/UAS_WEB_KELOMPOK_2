@@ -1,11 +1,16 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/app/config/Constants.php';
 require_once __DIR__ . '/app/core/Auth.php';
+require_once __DIR__ . '/app/core/Helper.php';
+require_once __DIR__ . '/app/models/FacilityItemModel.php';
+require_once __DIR__ . '/app/models/ReportModel.php';
 
 $currentUser = Auth::user();
 $flashes = Helper::allFlash();
 
+// Dashboard path based on role
 $dashboardPath = '/pages/auth/login.php';
 if ($currentUser !== null) {
     $dashboardPath = ROLE_HOME[(string) ($currentUser['nama_role'] ?? '')] ?? '/index.php';
@@ -13,6 +18,60 @@ if ($currentUser !== null) {
 $dashboardHref = $currentUser !== null && is_file(APP_ROOT . $dashboardPath)
     ? ltrim($dashboardPath, '/')
     : 'index.php';
+
+// Load models for public catalog
+$facilityModel = new FacilityItemModel();
+$reportModel = new ReportModel();
+
+// Get active facilities for public display (limit to 6 for hero section)
+$featuredFacilities = $facilityModel->catalog(['limit' => 6]);
+
+// Get statistics for public display
+$stats = $reportModel->statsSummary();
+
+// Helper to map kondisi to quality class and label
+function kondisiToQualityClass(string $kondisi): string
+{
+    return match ($kondisi) {
+        'baik' => 'baik',
+        'ringan' => 'cukup',
+        'berat' => 'buruk',
+        default => 'baik',
+    };
+}
+
+function formatLocation(array $facility): string
+{
+    $parts = [];
+    if (!empty($facility['building'])) {
+        $parts[] = $facility['building'];
+    }
+    return $parts !== [] ? implode(', ', $parts) : '-';
+}
+
+// Determine report button behavior
+// If logged in as Mahasiswa -> go to buat-laporan.php
+// If logged in as other role -> go to their dashboard
+// If not logged in -> go to login page with redirect back
+function getReportAction(array $facility, ?array $currentUser): string
+{
+    $kode = $facility['code'] ?? '';
+    $base = BASE_URL . '/pages/mahasiswa/buat-laporan.php?kode=' . urlencode($kode);
+
+    if ($currentUser === null) {
+        // Not logged in -> login page with redirect
+        $redirect = urlencode(BASE_URL . '/pages/mahasiswa/buat-laporan.php?kode=' . urlencode($kode));
+        return BASE_URL . '/pages/auth/login.php?redirect=' . $redirect;
+    }
+
+    $role = (string) ($currentUser['nama_role'] ?? '');
+    if ($role === ROLE_MAHASISWA) {
+        return $base;
+    }
+
+    // Petugas/Admin -> their dashboard
+    return BASE_URL . '/' . ($dashboardPath ?? 'index.php');
+}
 ?>
 <!doctype html>
 <html lang="id">
@@ -95,10 +154,33 @@ $dashboardHref = $currentUser !== null && is_file(APP_ROOT . $dashboardPath)
   </aside>
 </section>
 </div>
-<section class="section tight-top" id="statistik" aria-label="Statistik"><div class="container"><div class="stats"><div class="card stat"><div class="stat-top"><span class="icon-box sm"><span class="material-symbols-rounded" aria-hidden="true">assignment</span></span><span class="t-label-md secondary">Total Laporan</span></div><div class="t-display">1.248</div></div><div class="card stat"><div class="stat-top"><span class="icon-box sm"><span class="material-symbols-rounded" aria-hidden="true">hourglass_top</span></span><span class="t-label-md secondary">Menunggu Verifikasi</span></div><div class="t-display">36</div></div><div class="card stat"><div class="stat-top"><span class="icon-box sm"><span class="material-symbols-rounded" aria-hidden="true">build</span></span><span class="t-label-md secondary">Sedang Ditangani</span></div><div class="t-display">58</div></div><div class="card stat"><div class="stat-top"><span class="icon-box sm"><span class="material-symbols-rounded" aria-hidden="true">task_alt</span></span><span class="t-label-md secondary">Laporan Selesai</span></div><div class="t-display">1.154</div></div></div></div></section>
+<section class="section tight-top" id="statistik" aria-label="Statistik"><div class="container"><div class="stats"><div class="card stat"><div class="stat-top"><span class="icon-box sm"><span class="material-symbols-rounded" aria-hidden="true">assignment</span></span><span class="t-label-md secondary">Total Laporan</span></div><div class="t-display"><?= (int)($stats['total'] ?? 0) ?></div></div><div class="card stat"><div class="stat-top"><span class="icon-box sm"><span class="material-symbols-rounded" aria-hidden="true">hourglass_top</span></span><span class="t-label-md secondary">Menunggu Verifikasi</span></div><div class="t-display"><?= (int)($stats['Menunggu'] ?? 0) ?></div></div><div class="card stat"><div class="stat-top"><span class="icon-box sm"><span class="material-symbols-rounded" aria-hidden="true">build</span></span><span class="t-label-md secondary">Sedang Ditangani</span></div><div class="t-display"><?= (int)(($stats['Diverifikasi'] ?? 0) + ($stats['Diproses'] ?? 0)) ?></div></div><div class="card stat"><div class="stat-top"><span class="icon-box sm"><span class="material-symbols-rounded" aria-hidden="true">task_alt</span></span><span class="t-label-md secondary">Laporan Selesai</span></div><div class="t-display"><?= (int)($stats['Selesai'] ?? 0) ?></div></div></div></div></section>
 <section class="section" id="fasilitas"><div class="container">
   <div class="section-head"><h2 class="t-headline-lg">Fasilitas Kampus</h2><p class="secondary">Direktori sarana dan prasarana yang dapat dilaporkan oleh mahasiswa.</p></div>
-  <div class="fac-grid"><article class="card fac-card"><span class="icon-box"><span class="material-symbols-rounded" aria-hidden="true">ac_unit</span></span><div><h3 class="t-headline-sm">AC Split 2 PK</h3><p class="t-caption muted mt-2">AC-001 · Gedung A, Ruang 101</p></div></article><article class="card fac-card"><span class="icon-box"><span class="material-symbols-rounded" aria-hidden="true">videocam</span></span><div><h3 class="t-headline-sm">Proyektor Epson EB-X400</h3><p class="t-caption muted mt-2">PRO-001 · Gedung B, Ruang Seminar</p></div></article><article class="card fac-card"><span class="icon-box"><span class="material-symbols-rounded" aria-hidden="true">computer</span></span><div><h3 class="t-headline-sm">Komputer Laboratorium</h3><p class="t-caption muted mt-2">KOM-001 · Laboratorium Komputer</p></div></article><article class="card fac-card"><span class="icon-box"><span class="material-symbols-rounded" aria-hidden="true">chair</span></span><div><h3 class="t-headline-sm">Meja Kuliah Kursi Gandeng</h3><p class="t-caption muted mt-2">PRB-014 · Gedung A, Ruang 201</p></div></article><article class="card fac-card"><span class="icon-box"><span class="material-symbols-rounded" aria-hidden="true">water_drop</span></span><div><h3 class="t-headline-sm">Kran Air Wastafel Sensor</h3><p class="t-caption muted mt-2">SAN-006 · Gedung C, Lantai 1</p></div></article><article class="card fac-card"><span class="icon-box"><span class="material-symbols-rounded" aria-hidden="true">wifi</span></span><div><h3 class="t-headline-sm">Access Point WiFi Aruba</h3><p class="t-caption muted mt-2">JAR-009 · Gedung B, Lantai 2</p></div></article></div>
+  <div class="fac-grid">
+    <?php if ($featuredFacilities === []): ?>
+      <p class="t-caption secondary" style="grid-column: 1/-1;">Belum ada data fasilitas.</p>
+    <?php else: ?>
+      <?php foreach ($featuredFacilities as $facility):
+        $qualityClass = kondisiToQualityClass($facility['status'] ?? 'baik');
+        $location = formatLocation($facility);
+        $kode = Helper::e($facility['code'] ?? '');
+        $nama = Helper::e($facility['name'] ?? '');
+        $kategori = Helper::e($facility['category'] ?? '');
+        $icon = $facility['icon'] ?? 'build';
+        $statusLabel = ucfirst($facility['status'] ?? 'baik');
+        $reportUrl = getReportAction($facility, $currentUser);
+      ?>
+      <article class="card fac-card">
+        <div class="fac-head"><span class="icon-box"><span class="material-symbols-rounded" aria-hidden="true"><?= Helper::e($icon) ?></span></span><div><h3 class="t-headline-sm"><?= $nama ?></h3><div class="t-caption muted"><?= $kode ?> · <?= $kategori ?></div></div></div>
+        <div class="fac-loc"><span class="material-symbols-rounded" aria-hidden="true">location_on</span><span><?= Helper::e($location) ?></span></div>
+        <span class="quality <?= $qualityClass ?>"><i></i><?= Helper::e($statusLabel) ?></span>
+        <a class="btn btn-secondary btn-block" href="<?= Helper::e($reportUrl) ?>"><span class="material-symbols-rounded" aria-hidden="true">report</span>Laporkan</a>
+      </article>
+      <?php endforeach; ?>
+    <?php endif; ?>
+  </div>
+  <div class="text-center" style="margin-top:16px"><a class="btn btn-secondary" href="pages/mahasiswa/daftar-fasilitas.php"><span class="material-symbols-rounded" aria-hidden="true">inventory_2</span>Lihat Semua Fasilitas</a></div>
 </div></section>
 <section class="section tight-top" id="alur"><div class="container">
   <div class="section-head"><h2 class="t-headline-lg">3 Langkah Mudah Pengaduan Sarpras</h2></div>
