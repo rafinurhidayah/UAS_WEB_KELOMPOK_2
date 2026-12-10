@@ -1,10 +1,12 @@
 # AGENTS.md - SIPERUSAK
 
 ## 1. Project Overview
+
 SIPERUSAK adalah Sistem Pelaporan Kerusakan Fasilitas Kampus dengan tiga role:
 Mahasiswa, Petugas, dan Admin.
 
 ## 2. Technology Stack
+
 - PHP 8+ Native OOP.
 - MySQL 8+ / MariaDB.
 - PDO dan Prepared Statements.
@@ -13,6 +15,7 @@ Mahasiswa, Petugas, dan Admin.
 - XAMPP sebagai lingkungan pengembangan lokal.
 
 ## 3. Architecture Rules
+
 - Gunakan pola Model, View, Controller yang konsisten dengan proyek.
 - Query database hanya melalui model.
 - Jangan meletakkan SQL di halaman view.
@@ -21,6 +24,7 @@ Mahasiswa, Petugas, dan Admin.
 - Periksa implementasi aktual sebelum menggunakan suatu method.
 
 ## 4. Security Rules
+
 - Setiap halaman dan operasi harus menerapkan RBAC.
 - Semua POST wajib memiliki validasi CSRF.
 - Gunakan PDO Prepared Statements.
@@ -32,6 +36,7 @@ Mahasiswa, Petugas, dan Admin.
 - Jangan mengungkap informasi sensitif.
 
 ## 5. Database Rules
+
 - Gunakan schema dan model yang sudah ada.
 - Jangan menjalankan migrasi tanpa pemeriksaan.
 - Jangan mengubah struktur tabel tanpa alasan dan persetujuan.
@@ -39,6 +44,7 @@ Mahasiswa, Petugas, dan Admin.
 - Gunakan transaksi ketika operasi membutuhkan konsistensi beberapa perubahan.
 
 ## 6. Frontend Rules
+
 - Pertahankan design system yang sudah ada.
 - Jangan mengubah assets/css/style.css tanpa persetujuan.
 - Jangan mengubah sidebar.php dan topbar.php tanpa persetujuan.
@@ -48,7 +54,9 @@ Mahasiswa, Petugas, dan Admin.
 - Semua tombol harus memiliki fungsi nyata atau dinyatakan belum aktif.
 
 ## 7. Development Workflow
+
 Setiap pekerjaan harus melalui:
+
 1. Pemeriksaan kode yang sudah ada.
 2. Analisis dampak perubahan.
 3. Rencana implementasi.
@@ -61,7 +69,9 @@ Setiap pekerjaan harus melalui:
 Jangan membangun ulang fitur yang sudah tersedia dan berfungsi.
 
 ## 8. Skills Usage
+
 Sebelum mengerjakan tugas:
+
 - Periksa skill yang tersedia.
 - Identifikasi skill yang relevan.
 - Load instruksi lengkap skill menggunakan mekanisme skill OpenCode.
@@ -70,11 +80,12 @@ Sebelum mengerjakan tugas:
 - Jika tidak tersedia, kerjakan berdasarkan dokumentasi proyek.
 
 ## 9. Git Workflow
+
 - Selalu periksa branch dan working tree sebelum perubahan.
 - Jangan mengubah branch secara sepihak.
 - Jangan menjalankan git reset atau force push.
 - Jangan commit atau push tanpa persetujuan pengguna.
-- Remote personal: https://github.com/4fterhours/tespwkkelompok.git
+- Remote personal: https://github.com/rafinurhidayah/test_uas_web.git
 - Remote origin: https://github.com/rafinurhidayah/UAS_WEB_KELOMPOK_2.git
 - Branch pengembangan: feat/siperusak-development
 - Push pengembangan hanya ke remote personal.
@@ -82,6 +93,7 @@ Sebelum mengerjakan tugas:
 - Integrasi ke repository kelompok dilakukan melalui Pull Request.
 
 ## 10. Collaboration Rules
+
 Pengguna adalah reviewer dan pengambil keputusan implementasi.
 OpenCode bertugas menganalisis dan mengimplementasikan pekerjaan.
 
@@ -92,9 +104,11 @@ OpenCode bertugas menganalisis dan mengimplementasikan pekerjaan.
 - Jangan mengubah ruang lingkup pekerjaan tanpa persetujuan.
 
 ## 11. Definition of Done
+
 Fitur tidak boleh dinyatakan selesai hanya karena UI sudah tampil atau kode sudah dibuat.
 
 Fitur dianggap selesai ketika:
+
 - Backend dan database terintegrasi.
 - Validasi berjalan.
 - RBAC dan CSRF berjalan.
@@ -103,6 +117,7 @@ Fitur dianggap selesai ketika:
 - Tidak merusak fitur yang sudah ada.
 
 ## Batasan Pembuatan File
+
 - Hanya buat AGENTS.md dan revisi AGENTS.md: aturan "Jangan mengedit file aplikasi lainnya", "Jangan mengubah database", dan "Jangan menjalankan migrasi" hanya berlaku selama sedang mengerjakan tugas pembuatan atau revisi AGENTS.md sendiri. Aturan tersebut **tidak boleh menghalangi** implementasi fitur aplikasi pada pekerjaan berikutnya.
 - Selama mengerjakan fitur aplikasi selanjutnya, patuhi arsitektur, keamanan, dan workflow standar proyek (seperti tertera di section 3–8).
 - Jangan membuat ulang dokumentasi yang sudah tersedia.
