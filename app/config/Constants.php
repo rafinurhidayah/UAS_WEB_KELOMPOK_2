@@ -2,14 +2,14 @@
 declare(strict_types=1);
 
 /**
- * Konstanta global aplikasi SIPERUSAK.
+ * Konstanta global aplikasi SIGAP.
  *
  * Seluruh nilai ENUM di file ini WAJIB sama persis dengan
  * database/schema.sql agar tidak terjadi mismatch saat query.
  */
 
 if (!defined('APP_NAME')) {
-    define('APP_NAME', 'SIPERUSAK');
+    define('APP_NAME', 'SIGAP');
 }
 
 if (!defined('APP_TIMEZONE')) {
@@ -109,7 +109,7 @@ if (!defined('ALLOWED_IMAGE_EXTENSIONS')) {
 // Sesi & keamanan
 // ---------------------------------------------------------------------
 if (!defined('SESSION_NAME')) {
-    define('SESSION_NAME', 'SIPERUSAK_SESSION');
+    define('SESSION_NAME', 'SIGAP_SESSION');
 }
 
 if (!defined('AUTH_SESSION_KEY')) {

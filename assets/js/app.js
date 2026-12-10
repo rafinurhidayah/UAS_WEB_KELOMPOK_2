@@ -1,4 +1,4 @@
-/* SIPERUSAK - interaksi sisi klien (terintegrasi PHP) */
+/* SIGAP - interaksi sisi klien (terintegrasi PHP) */
 (function () {
   "use strict";
 
@@ -25,7 +25,7 @@
     box.appendChild(t);
     setTimeout(() => t.remove(), 3500);
   }
-  window.siperusakToast = toast;
+  window.sigapToast = toast;
 
   /* ---------- Sidebar (mobile) ---------- */
   const sidebar = $(".sidebar");

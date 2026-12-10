@@ -43,7 +43,7 @@ $fmtDateTime = fn($val) => ($ts = strtotime((string) $val)) > 0 ? date('d M Y ·
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Detail Laporan <?= Helper::e($report['kode_laporan']) ?> | SIPERUSAK</title>
+<title>Detail Laporan <?= Helper::e($report['kode_laporan']) ?> | SIGAP</title>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../assets/css/style.css">
