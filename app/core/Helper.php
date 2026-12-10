@@ -12,9 +12,26 @@ final class Helper
 {
     /**
      * Escape output untuk mencegah XSS.
+     *
+     * Menangani berbagai tipe data secara aman:
+     * - String: di-escape sebagai biasanya
+     * - Array/Object: dikonversi ke string kosong untuk mencegah warning
+     * - null/empty: menghasilkan string kosong
      */
     public static function e(mixed $value): string
     {
+        if (is_array($value)) {
+            return '';
+        }
+
+        if (is_object($value)) {
+            try {
+                $value = (string) $value;
+            } catch (\Throwable) {
+                return '';
+            }
+        }
+
         return htmlspecialchars(
             (string) ($value ?? ''),
             ENT_QUOTES | ENT_SUBSTITUTE,
