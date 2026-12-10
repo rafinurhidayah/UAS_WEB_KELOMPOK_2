@@ -1,8 +1,8 @@
-# AGENTS.md - SIPERUSAK
+# AGENTS.md - SIGAP
 
 ## 1. Project Overview
 
-SIPERUSAK adalah Sistem Pelaporan Kerusakan Fasilitas Kampus dengan tiga role:
+SIGAP adalah Sistem Pelaporan Kerusakan Fasilitas Kampus dengan tiga role:
 Mahasiswa, Petugas, dan Admin.
 
 ## 2. Technology Stack
