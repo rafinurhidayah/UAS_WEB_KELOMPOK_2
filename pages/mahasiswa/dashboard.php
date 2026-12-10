@@ -2,12 +2,39 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../app/core/Auth.php';
+require_once __DIR__ . '/../../app/models/ReportModel.php';
+require_once __DIR__ . '/../../app/core/Helper.php';
+require_once __DIR__ . '/../../app/config/Constants.php';
 
 $currentUser = Auth::guard([ROLE_MAHASISWA]);
+$userId = (int) $currentUser['id_user'];
 $namaDepan = preg_split('/\s+/u', trim((string) ($currentUser['nama'] ?? '')))[0] ?? 'Mahasiswa';
 
 $pageTitle = 'Dashboard';
 $activeMenu = 'dashboard';
+
+$reportModel = new ReportModel();
+
+// Statistik kartu dashboard - hanya laporan milik user yang login
+$totalLaporan = $reportModel->countAll(['id_pelapor' => $userId]);
+$menungguCount = $reportModel->countAll(['id_pelapor' => $userId, 'status_laporan' => STATUS_LAPORAN_MENUNGGU]);
+$diprosesCount = $reportModel->countAll(['id_pelapor' => $userId, 'status_laporan' => STATUS_LAPORAN_DIPROSES]);
+$selesaiCount = $reportModel->countAll(['id_pelapor' => $userId, 'status_laporan' => STATUS_LAPORAN_SELESAI]);
+
+// Laporan terbaru (limit 5) - hanya milik user yang login
+$recentReports = $reportModel->all([
+    'id_pelapor' => $userId,
+    'sort'       => 'terbaru',
+    'limit'      => 5,
+]);
+
+$statusBadgeMap = [
+    STATUS_LAPORAN_MENUNGGU     => 'menunggu',
+    STATUS_LAPORAN_DIVERIFIKASI => 'diverifikasi',
+    STATUS_LAPORAN_DIPROSES     => 'diproses',
+    STATUS_LAPORAN_SELESAI      => 'selesai',
+    STATUS_LAPORAN_DITOLAK      => 'ditolak',
+];
 ?>
 <!doctype html>
 <html lang="id">
@@ -33,15 +60,32 @@ $activeMenu = 'dashboard';
       <div class="actions"><a class="btn btn-primary" href="buat-laporan.php" ><span class="material-symbols-rounded" aria-hidden="true">add_circle</span>Buat Laporan</a></div>
     </div>
     <section class="stats" aria-label="Ringkasan">
-        <div class="card stat"><div class="stat-top"><span class="icon-box sm"><span class="material-symbols-rounded" aria-hidden="true">assignment</span></span><span class="t-label-md secondary">Total Laporan</span></div><div class="t-display">12</div></div>
-        <div class="card stat"><div class="stat-top"><span class="icon-box sm"><span class="material-symbols-rounded" aria-hidden="true">hourglass_top</span></span><span class="t-label-md secondary">Laporan Menunggu</span></div><div class="t-display">2</div></div>
-        <div class="card stat"><div class="stat-top"><span class="icon-box sm"><span class="material-symbols-rounded" aria-hidden="true">build</span></span><span class="t-label-md secondary">Laporan Diproses</span></div><div class="t-display">3</div></div>
-        <div class="card stat"><div class="stat-top"><span class="icon-box sm"><span class="material-symbols-rounded" aria-hidden="true">task_alt</span></span><span class="t-label-md secondary">Laporan Selesai</span></div><div class="t-display">7</div></div>
+        <div class="card stat"><div class="stat-top"><span class="icon-box sm"><span class="material-symbols-rounded" aria-hidden="true">assignment</span></span><span class="t-label-md secondary">Total Laporan</span></div><div class="t-display"><?= (int) $totalLaporan ?></div></div>
+        <div class="card stat"><div class="stat-top"><span class="icon-box sm"><span class="material-symbols-rounded" aria-hidden="true">hourglass_top</span></span><span class="t-label-md secondary">Laporan Menunggu</span></div><div class="t-display"><?= (int) $menungguCount ?></div></div>
+        <div class="card stat"><div class="stat-top"><span class="icon-box sm"><span class="material-symbols-rounded" aria-hidden="true">build</span></span><span class="t-label-md secondary">Laporan Diproses</span></div><div class="t-display"><?= (int) $diprosesCount ?></div></div>
+        <div class="card stat"><div class="stat-top"><span class="icon-box sm"><span class="material-symbols-rounded" aria-hidden="true">task_alt</span></span><span class="t-label-md secondary">Laporan Selesai</span></div><div class="t-display"><?= (int) $selesaiCount ?></div></div>
     </section>
     <div class="card flush">
         <div class="card-head"><h2 class="t-headline-sm">Laporan Terbaru</h2><a class="t-label-md primary-text" href="riwayat-laporan.php">Lihat semua</a></div>
         <div class="table-wrap"><table id="tbl-dashboard" class="min-w-760"><thead><tr><th scope='col'>Kode Laporan</th><th scope='col'>Barang</th><th scope='col'>Lokasi</th><th scope='col'>Tanggal</th><th scope='col'>Status</th><th scope='col'>Aksi</th></tr></thead><tbody>
-        <tr data-item data-cat="Menunggu"><td>LPR-2611-007</td><td>AC-001 · AC Split 2 PK</td><td>Gedung A, Ruang 101</td><td>28 Nov 2026</td><td><span class="badge menunggu"><i></i>Menunggu</span></td><td class="actions"><div class="row"><a class="icon-btn" href="detail-laporan.php" aria-label="Lihat detail" title="Lihat detail"><span class="material-symbols-rounded" aria-hidden="true">visibility</span></a></div></td></tr>
+        <?php if ($recentReports === []): ?>
+            <tr class="empty-row"><td colspan="6">Belum ada laporan.</td></tr>
+        <?php else: ?>
+            <?php foreach ($recentReports as $report):
+                $st = (string) ($report['status_laporan'] ?? '');
+                $badgeClass = $statusBadgeMap[$st] ?? '';
+                $detailUrl = 'detail-laporan.php?id=' . (int) $report['id_laporan'];
+            ?>
+            <tr data-item data-cat="<?= Helper::e($st) ?>">
+                <td><?= Helper::e($report['kode_laporan']) ?></td>
+                <td><?= Helper::e($report['kode_barang']) ?> · <?= Helper::e($report['nama_label']) ?></td>
+                <td><?= Helper::e($report['gedung']) ?>, <?= Helper::e($report['nama_ruangan']) ?></td>
+                <td><?= date('d M Y', strtotime((string)$report['created_at'])) ?></td>
+                <td><span class="badge <?= Helper::e($badgeClass) ?>"><i></i><?= Helper::e($st) ?></span></td>
+                <td class="actions"><div class="row"><a class="icon-btn" href="<?= Helper::e($detailUrl) ?>" aria-label="Lihat detail" title="Lihat detail"><span class="material-symbols-rounded" aria-hidden="true">visibility</span></a></div></td>
+            </tr>
+            <?php endforeach; ?>
+        <?php endif; ?>
         </tbody></table></div>
     </div>
   </main>

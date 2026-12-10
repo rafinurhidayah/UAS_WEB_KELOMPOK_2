@@ -2,10 +2,39 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../app/core/Auth.php';
+require_once __DIR__ . '/../../app/models/ReportModel.php';
+require_once __DIR__ . '/../../app/models/FacilityItemModel.php';
+require_once __DIR__ . '/../../app/core/Helper.php';
+require_once __DIR__ . '/../../app/config/Constants.php';
 
-$currentUser = Auth::guard(['Petugas']);
+$currentUser = Auth::guard([ROLE_PETUGAS]);
 $pageTitle = 'Dashboard';
 $activeMenu = 'dashboard';
+
+$reportModel = new ReportModel();
+$itemModel = new FacilityItemModel();
+
+// Statistik kartu dashboard - semua laporan (petugas melihat semua)
+$stats = $reportModel->statsSummary();
+$perStatus = $reportModel->statsByStatus();
+$totalBarang = $itemModel->countActive();
+
+// Laporan terbaru (limit 5) - semua laporan
+$recentReports = $reportModel->latest(5);
+
+$statusBadgeMap = [
+    STATUS_LAPORAN_MENUNGGU     => 'menunggu',
+    STATUS_LAPORAN_DIVERIFIKASI => 'diverifikasi',
+    STATUS_LAPORAN_DIPROSES     => 'diproses',
+    STATUS_LAPORAN_SELESAI      => 'selesai',
+    STATUS_LAPORAN_DITOLAK      => 'ditolak',
+];
+
+$prioritasBadgeMap = [
+    PRIORITAS_RENDAH  => 'rendah',
+    PRIORITAS_SEDANG  => 'sedang',
+    PRIORITAS_TINGGI  => 'tinggi',
+];
 ?>
 <!doctype html>
 <html lang="id">
@@ -28,16 +57,41 @@ $activeMenu = 'dashboard';
   <main class="content">
     <div class="page-head">
       <div class="titles"><h1 class="t-display-m">Dashboard Petugas</h1><p class="secondary">Ringkasan laporan masuk dan pendataan barang hari ini.</p></div>
-      <div class="actions"><a class="btn btn-secondary" href="tambah-barang.php" ><span class="material-symbols-rounded" aria-hidden="true">add</span>Tambah Barang</a><a class="btn btn-primary" href="daftar-laporan.php" ><span class="material-symbols-rounded" aria-hidden="true">assignment</span>Daftar Laporan</a></div>
+      <div class="actions"><a class="btn btn-secondary" href="data-barang.php" ><span class="material-symbols-rounded" aria-hidden="true">add</span>Tambah Barang</a><a class="btn btn-primary" href="daftar-laporan.php" ><span class="material-symbols-rounded" aria-hidden="true">assignment</span>Daftar Laporan</a></div>
     </div>
-<section class="stats" aria-label="Ringkasan"><div class="card stat"><div class="stat-top"><span class="icon-box sm"><span class="material-symbols-rounded" aria-hidden="true">inventory_2</span></span><span class="t-label-md secondary">Total Barang</span></div><div class="t-display">48</div></div><div class="card stat"><div class="stat-top"><span class="icon-box sm"><span class="material-symbols-rounded" aria-hidden="true">hourglass_top</span></span><span class="t-label-md secondary">Laporan Menunggu</span></div><div class="t-display">8</div></div><div class="card stat"><div class="stat-top"><span class="icon-box sm"><span class="material-symbols-rounded" aria-hidden="true">build</span></span><span class="t-label-md secondary">Sedang Diproses</span></div><div class="t-display">5</div></div><div class="card stat"><div class="stat-top"><span class="icon-box sm"><span class="material-symbols-rounded" aria-hidden="true">task_alt</span></span><span class="t-label-md secondary">Selesai Bulan Ini</span></div><div class="t-display">21</div></div></section><div class="card flush"><div class="card-head"><h2 class="t-headline-sm">Laporan Perlu Tindak Lanjut</h2><a class="t-label-md primary-text" href="daftar-laporan.php">Lihat semua</a></div><div class="table-wrap"><table id="tbl-dashboard" style="min-width:860px"><thead><tr><th scope='col'>Kode Laporan</th><th scope='col'>Barang</th><th scope='col'>Pelapor</th><th scope='col'>Lokasi</th><th scope='col'>Tanggal</th><th scope='col'>Status</th><th scope='col'>Aksi</th></tr></thead><tbody>
-<tr data-item data-cat="Menunggu"><td>LPR-2611-012</td><td>AC-002 · AC Split 2 PK</td><td>Rizky Ananda</td><td>Gedung A, Ruang 201</td><td>29 Nov 2026</td><td><span class="badge menunggu"><i></i>Menunggu</span></td><td class="actions"><div class="row"><a class="icon-btn" href="detail-laporan.php" aria-label="Lihat detail" title="Lihat detail"><span class="material-symbols-rounded" aria-hidden="true">visibility</span></a></div></td></tr>
-<tr data-item data-cat="Menunggu"><td>LPR-2611-011</td><td>PRO-001 · Proyektor Epson EB-X400</td><td>Siti Nurhaliza</td><td>Gedung B, Ruang Seminar</td><td>28 Nov 2026</td><td><span class="badge menunggu"><i></i>Menunggu</span></td><td class="actions"><div class="row"><a class="icon-btn" href="detail-laporan.php" aria-label="Lihat detail" title="Lihat detail"><span class="material-symbols-rounded" aria-hidden="true">visibility</span></a></div></td></tr>
-<tr data-item data-cat="Diverifikasi"><td>LPR-2611-010</td><td>KOM-003 · Komputer Laboratorium</td><td>Dimas Prakoso</td><td>Laboratorium Komputer</td><td>27 Nov 2026</td><td><span class="badge diverifikasi"><i></i>Diverifikasi</span></td><td class="actions"><div class="row"><a class="icon-btn" href="detail-laporan.php" aria-label="Lihat detail" title="Lihat detail"><span class="material-symbols-rounded" aria-hidden="true">visibility</span></a></div></td></tr>
-<tr data-item data-cat="Diproses"><td>LPR-2611-009</td><td>JAR-009 · Access Point WiFi Aruba</td><td>Putri Maharani</td><td>Gedung B, Lantai 2</td><td>26 Nov 2026</td><td><span class="badge diproses"><i></i>Diproses</span></td><td class="actions"><div class="row"><a class="icon-btn" href="detail-laporan.php" aria-label="Lihat detail" title="Lihat detail"><span class="material-symbols-rounded" aria-hidden="true">visibility</span></a></div></td></tr>
-<tr data-item data-cat="Diproses"><td>LPR-2611-008</td><td>SAN-006 · Kran Air Wastafel Sensor</td><td>Aulia Rahma</td><td>Gedung C, Lantai 1</td><td>24 Nov 2026</td><td><span class="badge diproses"><i></i>Diproses</span></td><td class="actions"><div class="row"><a class="icon-btn" href="detail-laporan.php" aria-label="Lihat detail" title="Lihat detail"><span class="material-symbols-rounded" aria-hidden="true">visibility</span></a></div></td></tr>
-<tr class="empty-row" data-empty hidden><td colspan="7">Tidak ada data yang cocok dengan pencarian Anda.</td></tr>
-</tbody></table></div></div>
+    <section class="stats" aria-label="Ringkasan">
+        <div class="card stat"><div class="stat-top"><span class="icon-box sm"><span class="material-symbols-rounded" aria-hidden="true">inventory_2</span></span><span class="t-label-md secondary">Total Barang Aktif</span></div><div class="t-display"><?= (int) $totalBarang ?></div></div>
+        <div class="card stat"><div class="stat-top"><span class="icon-box sm"><span class="material-symbols-rounded" aria-hidden="true">hourglass_top</span></span><span class="t-label-md secondary">Laporan Menunggu</span></div><div class="t-display"><?= (int) $stats['menunggu'] ?></div></div>
+        <div class="card stat"><div class="stat-top"><span class="icon-box sm"><span class="material-symbols-rounded" aria-hidden="true">build</span></span><span class="t-label-md secondary">Sedang Diproses</span></div><div class="t-display"><?= (int) $stats['diproses'] ?></div></div>
+        <div class="card stat"><div class="stat-top"><span class="icon-box sm"><span class="material-symbols-rounded" aria-hidden="true">task_alt</span></span><span class="t-label-md secondary">Selesai</span></div><div class="t-display"><?= (int) $stats['selesai'] ?></div></div>
+    </section>
+    <div class="card flush">
+        <div class="card-head"><h2 class="t-headline-sm">Laporan Terbaru</h2><a class="t-label-md primary-text" href="daftar-laporan.php">Lihat semua</a></div>
+        <div class="table-wrap"><table id="tbl-dashboard" class="min-w-760"><thead><tr><th scope='col'>Kode Laporan</th><th scope='col'>Barang</th><th scope='col'>Pelapor</th><th scope='col'>Lokasi</th><th scope='col'>Tanggal</th><th scope='col'>Prioritas</th><th scope='col'>Status</th><th scope='col'>Aksi</th></tr></thead><tbody>
+        <?php if ($recentReports === []): ?>
+            <tr class="empty-row"><td colspan="8">Belum ada laporan.</td></tr>
+        <?php else: ?>
+            <?php foreach ($recentReports as $report):
+                $st = (string) ($report['status_laporan'] ?? '');
+                $badgeClass = $statusBadgeMap[$st] ?? '';
+                $pr = (string) ($report['prioritas'] ?? '');
+                $prioritasClass = $prioritasBadgeMap[$pr] ?? '';
+                $detailUrl = 'detail-laporan.php?id=' . (int) $report['id_laporan'];
+            ?>
+            <tr data-item data-cat="<?= Helper::e($st) ?>">
+                <td><?= Helper::e($report['kode_laporan']) ?></td>
+                <td><?= Helper::e($report['kode_barang']) ?> · <?= Helper::e($report['nama_label']) ?></td>
+                <td><?= Helper::e($report['nama_pelapor']) ?></td>
+                <td><?= Helper::e($report['gedung']) ?>, <?= Helper::e($report['nama_ruangan']) ?></td>
+                <td><?= date('d M Y', strtotime((string)$report['created_at'])) ?></td>
+                <td><span class="badge <?= Helper::e($prioritasClass) ?>"><i></i><?= Helper::e(ucfirst($pr)) ?></span></td>
+                <td><span class="badge <?= Helper::e($badgeClass) ?>"><i></i><?= Helper::e($st) ?></span></td>
+                <td class="actions"><div class="row"><a class="icon-btn" href="<?= Helper::e($detailUrl) ?>" aria-label="Lihat detail" title="Lihat detail"><span class="material-symbols-rounded" aria-hidden="true">visibility</span></a></div></td>
+            </tr>
+            <?php endforeach; ?>
+        <?php endif; ?>
+        </tbody></table></div>
+    </div>
   </main>
 </div>
 </div>
