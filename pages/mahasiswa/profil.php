@@ -42,7 +42,7 @@ $initials = function_exists('mb_substr') ? mb_substr($initials, 0, 2, 'UTF-8') :
 $initials = $initials === '' ? '?' : $initials;
 
 $pageTitle = 'Profil Saya';
-$dataPage = 'mahasiswa-profil';
+$dataPage = 'profil';
 $basePath = '../../';
 $activeMenu = 'profil';
 ?>

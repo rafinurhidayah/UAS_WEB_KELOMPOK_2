@@ -55,7 +55,7 @@ $reports = $reportModel->all(array_merge($filtersCount, [
 $flashes = Helper::allFlash();
 
 $pageTitle = 'Riwayat Laporan';
-$dataPage = 'mahasiswa-riwayat';
+$dataPage = 'riwayat';
 $basePath = '../../';
 $activeMenu = 'riwayat';
 

@@ -65,7 +65,7 @@ for ($i = count($history) - 1; $i >= 0; $i--) {
 }
 
 $pageTitle = 'Detail Laporan ' . Helper::e($report['kode_laporan'] ?? '');
-$dataPage = 'mahasiswa-detail-laporan';
+$dataPage = 'detail';
 $basePath = '../../';
 $activeMenu = 'riwayat';
 ?>

@@ -22,7 +22,7 @@ $kondisiMap = [
 ];
 
 $pageTitle = 'Daftar Fasilitas';
-$dataPage = 'mahasiswa-fasilitas';
+$dataPage = 'fasilitas';
 $basePath = '../../';
 $activeMenu = 'fasilitas';
 ?>

@@ -37,11 +37,12 @@ $emptyMessage = (count($items) === 0 && !$hasFilters)
     : 'Tidak ada data yang cocok dengan pencarian Anda.';
 
 $pageTitle = 'Data Barang';
-$dataPage = 'petugas-data-barang';
+$dataPage = 'data-barang';
 $basePath = '../../';
 $activeMenu = 'data-barang';
 ?>
 <?php require __DIR__ . '/../../app/views/layouts/head.php'; ?>
+<div class="app">
 <?php require __DIR__ . '/../../app/views/layouts/sidebar.php'; ?>
 <div class="main">
   <?php require __DIR__ . '/../../app/views/layouts/topbar.php'; ?>

@@ -60,11 +60,12 @@ $fmtDateTime = fn($val) => ($ts = strtotime((string) $val)) > 0 ? date('d M Y ·
 // Preserve query params for back navigation
 $returnTo = Helper::url('/pages/admin/detail-laporan.php?id=' . $idLaporan);
 $pageTitle = 'Detail Laporan ' . Helper::e($report['kode_laporan']);
-$dataPage = 'admin-detail-laporan';
+$dataPage = 'detail';
 $basePath = '../../';
 $activeMenu = 'manajemen-laporan';
 ?>
 <?php require __DIR__ . '/../../app/views/layouts/head.php'; ?>
+<div class="app">
 <?php require __DIR__ . '/../../app/views/layouts/sidebar.php'; ?>
 <div class="main">
   <?php require __DIR__ . '/../../app/views/layouts/topbar.php'; ?>

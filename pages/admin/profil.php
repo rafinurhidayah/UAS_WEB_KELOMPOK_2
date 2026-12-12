@@ -5,7 +5,7 @@ require_once __DIR__ . '/../../app/core/Auth.php';
 
 $currentUser = Auth::guard(['Admin']);
 $pageTitle = 'Profil Saya';
-$dataPage = 'admin-profil';
+$dataPage = 'profil';
 $basePath = '../../';
 $activeMenu = 'profil';
 ?>

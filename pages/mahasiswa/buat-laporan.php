@@ -54,7 +54,7 @@ $maxSizeMb = (int) round(MAX_PHOTO_SIZE / 1048576);
 $flashes = Helper::allFlash();
 
 $pageTitle = 'Buat Laporan';
-$dataPage = 'mahasiswa-buat-laporan';
+$dataPage = 'buat-laporan';
 $basePath = '../../';
 $activeMenu = 'buat-laporan';
 ?>

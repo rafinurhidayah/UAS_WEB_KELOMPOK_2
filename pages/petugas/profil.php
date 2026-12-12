@@ -5,11 +5,12 @@ require_once __DIR__ . '/../../app/core/Auth.php';
 
 $currentUser = Auth::guard(['Petugas']);
 $pageTitle = 'Profil Saya';
-$dataPage = 'petugas-profil';
+$dataPage = 'profil';
 $basePath = '../../';
 $activeMenu = 'profil';
 ?>
 <?php require __DIR__ . '/../../app/views/layouts/head.php'; ?>
+<div class="app">
 <?php require __DIR__ . '/../../app/views/layouts/sidebar.php'; ?>
 <div class="main">
   <?php require __DIR__ . '/../../app/views/layouts/topbar.php'; ?>

@@ -34,7 +34,7 @@ $statusBadgeMap = [
 ];
 
 $pageTitle = 'Dashboard';
-$dataPage = 'mahasiswa-dashboard';
+$dataPage = 'dashboard';
 $basePath = '../../';
 $activeMenu = 'dashboard';
 ?>
