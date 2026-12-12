@@ -9,7 +9,6 @@ $dataPage = 'form-barang';
 $basePath = '../../';
 $activeMenu = 'data-barang';
 ?>
-\?>
 <?php require __DIR__ . '/../../app/views/layouts/head.php'; ?>
 
 <div class="app">
