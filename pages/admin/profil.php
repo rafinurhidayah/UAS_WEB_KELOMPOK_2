@@ -12,6 +12,7 @@ $activeMenu = 'profil';
 \?>
 <?php require __DIR__ . '/../../app/views/layouts/head.php'; ?>
 
+<div class="app">
 <?php require __DIR__ . '/../../app/views/layouts/sidebar.php'; ?>
 <div class="main">
   <?php require __DIR__ . '/../../app/views/layouts/topbar.php'; ?>
