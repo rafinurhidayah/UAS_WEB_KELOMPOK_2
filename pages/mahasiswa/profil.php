@@ -4,10 +4,11 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../app/core/Auth.php';
 require_once __DIR__ . '/../../app/controllers/ProfileController.php';
 
-$currentUser = Auth::guard([ROLE_MAHASISWA]);
+$role = ROLE_MAHASISWA;
+$currentUser = Auth::guard([$role]);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    (new ProfileController())->handle();
+    (new ProfileController())->handle($role, '/pages/mahasiswa/profil.php');
 }
 
 $userModel = new UserModel();
@@ -46,7 +47,6 @@ $dataPage = 'profil';
 $basePath = '../../';
 $activeMenu = 'profil';
 ?>
-\?>
 <?php require __DIR__ . '/../../app/views/layouts/head.php'; ?>
 
 <div class="app">
