@@ -41,19 +41,7 @@ if ($editId !== false && $editId !== null) {
 
 $flashes = Helper::allFlash();
 ?>
-<!doctype html>
-<html lang="id">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= $pageTitle ?? 'Lokasi Kampus' ?> | <?= APP_NAME ?></title>
-<meta name="description" content="<?= APP_NAME ?>: portal pelaporan kerusakan fasilitas kampus.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" rel="stylesheet">
 <?php require __DIR__ . '/../../app/views/layouts/head.php'; ?>
-<div class="app">
 <?php require __DIR__ . '/../../app/views/layouts/sidebar.php'; ?>
 <div class="main">
   <?php require __DIR__ . '/../../app/views/layouts/topbar.php'; ?>
@@ -187,5 +175,3 @@ $flashes = Helper::allFlash();
 </dialog>
 <?= Auth::userScript() ?>
 <script src="../../assets/js/app.js"></script>
-</body>
-</html>

@@ -8,6 +8,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $flashes = Helper::allFlash();
+$pageTitle = 'Daftar';
 $dataPage = 'register';
 $basePath = '../../';
 ?>

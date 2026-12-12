@@ -36,7 +36,7 @@ if ($selectedStatus !== '') {
     $filters['status_aktif'] = (int) $selectedStatus;
 }
 
-$dataPage = AdminController::listItems($filters);
+$itemsPage = AdminController::listItems($filters);
 
 $pageTitle = 'Data Barang';
 $dataPage = 'data-barang';
@@ -53,8 +53,8 @@ $statusList = [
     '0'    => 'Nonaktif',
 ];
 
-$page = (int) $dataPage['page'];
-$totalPages = $dataPage['total_pages'];
+$page = (int) $itemsPage['page'];
+$totalPages = $itemsPage['total_pages'];
 
 $allTypes = $masterModel->allFacilityTypes();
 $typesByCategory = [];
@@ -77,7 +77,6 @@ if ($editItemId > 0) {
 $flashes = Helper::allFlash();
 ?>
 <?php require __DIR__ . '/../../app/views/layouts/head.php'; ?>
-<div class="app">
 <?php require __DIR__ . '/../../app/views/layouts/sidebar.php'; ?>
 <div class="main">
   <?php require __DIR__ . '/../../app/views/layouts/topbar.php'; ?>
@@ -174,7 +173,7 @@ $flashes = Helper::allFlash();
       <div class="card-head">
         <div class="titles">
           <h2 class="t-headline-sm">Daftar Barang</h2>
-          <span class="t-label-md secondary"><?= number_format($dataPage['total'], 0, ',', '.') ?> data</span>
+          <span class="t-label-md secondary"><?= number_format($itemsPage['total'], 0, ',', '.') ?> data</span>
         </div>
         <button type="button" class="btn btn-primary" id="btn-tambah-barang"><span class="material-symbols-rounded" aria-hidden="true">add</span> Tambah Barang</button>
       </div>
@@ -193,14 +192,14 @@ $flashes = Helper::allFlash();
             </tr>
           </thead>
           <tbody>
-            <?php if ($dataPage['items'] === []): ?>
+            <?php if ($itemsPage['items'] === []): ?>
             <tr class="empty-row" data-empty><td colspan="8">Belum ada data barang yang cocok.</td></tr>
             <?php else: ?>
-            <?php foreach ($dataPage['items'] as $item):
+            <?php foreach ($itemsPage['items'] as $item):
               $isActive = (int) ($item['status_aktif'] ?? 1) === 1;
               $statusClass = $isActive ? 'aktif' : 'nonaktif';
               $statusText = $isActive ? 'Aktif' : 'Nonaktif';
-              $editUrl = 'data-barang.php?edit=' . (int) $item['id_barang'] . '&page=' . (int) $dataPage['page'];
+              $editUrl = 'data-barang.php?edit=' . (int) $item['id_barang'] . '&page=' . (int) $itemsPage['page'];
               if ($filters['search'] !== '') {
                 $editUrl .= '&search=' . urlencode($filters['search']);
               }

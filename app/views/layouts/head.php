@@ -19,4 +19,3 @@ if (!defined('BASE_URL')) {
 <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/style.css?v=<?= filemtime(APP_ROOT . '/assets/css/style.css') ?>">
 </head>
 <body data-page="<?= $dataPage ?? '' ?>" data-base="<?= $basePath ?? '' ?>">
-<div class="app">
