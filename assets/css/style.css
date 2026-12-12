@@ -1234,3 +1234,29 @@ body[data-page="form-barang"] .form-actions.split { display: flex; }
     padding: 12px 10px;
   }
 }
+
+/* Lebar kolom tetap, tidak tergantung isi */
+.table-wrap > table {
+  table-layout: fixed;
+}
+
+.table-wrap thead th,
+.table-wrap tbody td,
+.table-wrap tbody td:first-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.table-wrap thead th:last-child {
+  width: 140px;
+}
+
+/* Data Barang (admin & petugas), 8 kolom */
+#tbl-data-barang th:nth-child(1), #tbl-barang th:nth-child(1) { width: 11%; }
+#tbl-data-barang th:nth-child(2), #tbl-barang th:nth-child(2) { width: 16%; }
+#tbl-data-barang th:nth-child(3), #tbl-barang th:nth-child(3) { width: 11%; }
+#tbl-data-barang th:nth-child(4), #tbl-barang th:nth-child(4) { width: 12%; }
+#tbl-data-barang th:nth-child(5), #tbl-barang th:nth-child(5) { width: 11%; }
+#tbl-data-barang th:nth-child(6), #tbl-barang th:nth-child(6) { width: 15%; }
+#tbl-data-barang th:nth-child(7), #tbl-barang th:nth-child(7) { width: 10%; }
+#tbl-data-barang th:last-child, #tbl-barang th:last-child { width: 14%; }
