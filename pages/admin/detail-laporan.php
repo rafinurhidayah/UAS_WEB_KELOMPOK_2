@@ -60,6 +60,8 @@ $fmtDateTime = fn($val) => ($ts = strtotime((string) $val)) > 0 ? date('d M Y ·
 // Preserve query params for back navigation
 $returnTo = Helper::url('/pages/admin/detail-laporan.php?id=' . $idLaporan);
 $pageTitle = 'Detail Laporan ' . Helper::e($report['kode_laporan']);
+$dataPage = 'detail';
+$basePath = '../../';
 $activeMenu = 'manajemen-laporan';
 ?>
 <!doctype html>
@@ -74,8 +76,7 @@ $activeMenu = 'manajemen-laporan';
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../assets/css/style.css">
-</head>
-<body data-page="detail" data-base="../../">
+<?php require __DIR__ . '/../../app/views/layouts/head.php'; ?>
 <div class="app">
 <?php require __DIR__ . '/../../app/views/layouts/sidebar.php'; ?>
 <div class="main">

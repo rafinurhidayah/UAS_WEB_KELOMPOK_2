@@ -48,6 +48,8 @@ if ($lokasiBarang === '' || $lokasiBarang === ',') {
 $kondisiBarang = (string) ($item['kondisi'] ?? '');
 
 $pageTitle = 'Edit Barang';
+$dataPage = 'form-barang';
+$basePath = '../../';
 $activeMenu = 'data-barang';
 ?>
 <!doctype html>
@@ -61,9 +63,7 @@ $activeMenu = 'data-barang';
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../assets/css/style.css?v=2">
-</head>
-<body data-page="form-barang" data-base="../../">
+<?php require __DIR__ . '/../../app/views/layouts/head.php'; ?>
 <div class="app">
 <?php require __DIR__ . '/../../app/views/layouts/sidebar.php'; ?>
 <div class="main">

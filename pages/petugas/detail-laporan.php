@@ -83,6 +83,8 @@ $assignmentDisplay = match (true) {
 $flashes = Helper::allFlash();
 
 $pageTitle = 'Detail Laporan ' . Helper::e($report['kode_laporan'] ?? '');
+$dataPage = 'petugas-detail';
+$basePath = '../../';
 $activeMenu = 'daftar-laporan';
 ?>
 <!doctype html>

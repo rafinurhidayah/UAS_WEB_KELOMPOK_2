@@ -65,6 +65,8 @@ for ($i = count($history) - 1; $i >= 0; $i--) {
 }
 
 $pageTitle = 'Detail Laporan ' . Helper::e($report['kode_laporan'] ?? '');
+$dataPage = 'detail';
+$basePath = '../../';
 $activeMenu = 'riwayat';
 ?>
 <!doctype html>
@@ -78,9 +80,7 @@ $activeMenu = 'riwayat';
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../assets/css/style.css">
-</head>
-<body data-page="detail" data-base="../../">
+<?php require __DIR__ . '/../../app/views/layouts/head.php'; ?>
 <div class="app">
 <?php require __DIR__ . '/../../app/views/layouts/sidebar.php'; ?>
 <div class="main">

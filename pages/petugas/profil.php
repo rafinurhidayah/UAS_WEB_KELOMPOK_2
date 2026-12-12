@@ -5,6 +5,8 @@ require_once __DIR__ . '/../../app/core/Auth.php';
 
 $currentUser = Auth::guard(['Petugas']);
 $pageTitle = 'Profil Saya';
+$dataPage = 'profil';
+$basePath = '../../';
 $activeMenu = 'profil';
 ?>
 <!doctype html>
@@ -18,9 +20,7 @@ $activeMenu = 'profil';
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../assets/css/style.css">
-</head>
-<body data-page="profil" data-base="../../">
+<?php require __DIR__ . '/../../app/views/layouts/head.php'; ?>
 <div class="app">
 <?php require __DIR__ . '/../../app/views/layouts/sidebar.php'; ?>
 <div class="main">
