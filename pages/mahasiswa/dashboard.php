@@ -34,29 +34,18 @@ $statusBadgeMap = [
 ];
 
 $pageTitle = 'Dashboard';
+$dataPage = 'dashboard';
+$basePath = '../../';
 $activeMenu = 'dashboard';
 ?>
-<!doctype html>
-<html lang="id">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= $pageTitle ?> | SIPERUSAK</title>
-<meta name="description" content="SIPERUSAK: portal pelaporan kerusakan fasilitas kampus.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../assets/css/style.css">
-</head>
-<body data-page="dashboard" data-base="../../">
+<?php require __DIR__ . '/../../app/views/layouts/head.php'; ?>
 <div class="app">
 <?php require __DIR__ . '/../../app/views/layouts/sidebar.php'; ?>
 <div class="main">
   <?php require __DIR__ . '/../../app/views/layouts/topbar.php'; ?>
   <main class="content">
     <div class="page-head">
-      <div class="titles"><h1 class="t-display-m">Halo, <?= Helper::e($namaDepan) ?></h1><p class="secondary">Pantau laporan kerusakan fasilitas Anda di sini.</p></div>
+      <div class="titles"><h1 class="t-display-m">Halo, <?= Helper::e($namaDepan) ?></h1></div>
       <div class="actions"><a class="btn btn-primary" href="buat-laporan.php" ><span class="material-symbols-rounded" aria-hidden="true">add_circle</span>Buat Laporan</a></div>
     </div>
     <section class="stats" aria-label="Ringkasan">
@@ -86,5 +75,3 @@ $activeMenu = 'dashboard';
 </div>
 <?= Auth::userScript() ?>
 <script src="../../assets/js/app.js"></script>
-</body>
-</html>

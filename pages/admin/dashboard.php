@@ -9,29 +9,18 @@ $currentUser = Auth::guard(['Admin']);
 $data = AdminController::getDashboardData();
 
 $pageTitle = 'Dashboard Admin';
+$dataPage = 'dashboard';
+$basePath = '../../';
 $activeMenu = 'dashboard';
 ?>
-<!doctype html>
-<html lang="id">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= Helper::e($pageTitle) ?> | SIPERUSAK</title>
-<meta name="description" content="SIPERUSAK: portal pelaporan kerusakan fasilitas kampus.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../assets/css/style.css">
-</head>
-<body data-page="dashboard" data-base="../../">
+<?php require __DIR__ . '/../../app/views/layouts/head.php'; ?>
 <div class="app">
 <?php require __DIR__ . '/../../app/views/layouts/sidebar.php'; ?>
 <div class="main">
   <?php require __DIR__ . '/../../app/views/layouts/topbar.php'; ?>
   <main class="content">
     <div class="page-head">
-      <div class="titles"><h1 class="t-display-m">Dashboard Admin</h1><p class="secondary">Pantau seluruh aktivitas pelaporan dan statistik fasilitas kampus.</p></div>
+      <div class="titles"><h1 class="t-display-m">Dashboard Admin</h1></div>
       <div class="actions"><a class="btn btn-primary" href="manajemen-laporan.php"><span class="material-symbols-rounded" aria-hidden="true">assignment</span>Manajemen Laporan</a></div>
     </div>
     <?php
@@ -81,9 +70,11 @@ $activeMenu = 'dashboard';
               STATUS_LAPORAN_SELESAI      => 'Selesai',
               STATUS_LAPORAN_DITOLAK      => 'Ditolak',
           ];
-          $totalAll = $statsSummary['total'] ?? 1;
+          $totalAll = $statsSummary['total'] ?? 0;
+          $haveData = false;
           foreach ($statusLabels as $status => $label):
               $count = (int) ($statsSummary[$status] ?? 0);
+              if ($count > 0) $haveData = true;
               $width = $totalAll > 0 ? round(($count / $totalAll) * 100) : 0;
               $barClass = match($status) {
                   STATUS_LAPORAN_MENUNGGU     => 'menunggu',
@@ -93,6 +84,7 @@ $activeMenu = 'dashboard';
                   STATUS_LAPORAN_DITOLAK      => 'ditolak',
                   default => '',
               };
+              if ($count === 0) continue;
           ?>
           <div class="bar-row">
             <span class="bar-label"><?= Helper::e($label) ?></span>
@@ -101,7 +93,10 @@ $activeMenu = 'dashboard';
             </div>
             <span class="bar-val"><?= $count ?></span>
           </div>
-          <?php endforeach; ?>
+          <?php endforeach;
+          if (!$haveData): ?>
+            <p class="t-caption secondary">Belum ada data</p>
+          <?php endif; ?>
         </div>
       </section>
       <section class="card">
@@ -110,9 +105,12 @@ $activeMenu = 'dashboard';
           <?php
           if ($statsByCategory !== []):
               $maxCategory = max(array_column($statsByCategory, 'jumlah'));
+              $haveCatData = false;
               foreach ($statsByCategory as $cat):
                   $count = (int) $cat['jumlah'];
+                  if ($count > 0) $haveCatData = true;
                   $width = $maxCategory > 0 ? round(($count / $maxCategory) * 100) : 0;
+                  if ($count === 0) continue;
           ?>
           <div class="bar-row">
             <span class="bar-label"><?= Helper::e($cat['nama_kategori']) ?></span>
@@ -122,9 +120,12 @@ $activeMenu = 'dashboard';
             <span class="bar-val"><?= $count ?></span>
           </div>
           <?php endforeach;
+              if (!$haveCatData): ?>
+                <p class="t-caption secondary">Belum ada data</p>
+              <?php endif;
           else:
           ?>
-          <p class="t-caption secondary">Belum ada data laporan per kategori.</p>
+          <p class="t-caption secondary">Belum ada data</p>
           <?php endif; ?>
         </div>
       </section>

@@ -1,6 +1,6 @@
 /* ==========================================================
-   SIPERUSAK - Sistem Pelaporan Kerusakan Fasilitas Kampus
-   Token dan komponen mengikuti file Figma "SIPERUSAK"
+   SIGAP - Sistem Pelaporan Kerusakan Fasilitas Kampus
+   Token dan komponen mengikuti file Figma "SIGAP"
    ========================================================== */
 
 :root {
@@ -40,7 +40,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
 body {
   margin: 0;
   font-family: var(--font);
@@ -199,7 +199,7 @@ button { cursor: pointer; }
 .quality--dots.sangat-baik     { color: var(--quality-5-text); }
 
 /* ---------- Utility Classes for Inline Style Replacement ---------- */
-.nav-col { display: flex; flex-direction: column; gap: 4px; }
+.nav-col { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; }
 .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .flex-center-gap { display: flex; align-items: center; gap: 12px; }
 .flex-wrap-gap { display: flex; gap: 12px; flex-wrap: wrap; }
@@ -305,6 +305,7 @@ button { cursor: pointer; }
 /* ---------- Tabel ---------- */
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; min-width: 720px; }
+.table-layout-fixed { table-layout: fixed; }
 thead th {
   background: var(--surface-low); color: var(--text-muted);
   font-size: 12px; line-height: 16px; font-weight: 600; text-align: left;
@@ -316,6 +317,8 @@ tbody tr:hover { background: var(--surface-low); }
 tbody tr { transition: background-color 120ms ease-out; }
 tbody td:first-child { color: var(--on-surface); font-weight: 500; white-space: nowrap; }
 td.actions { white-space: nowrap; }
+.table-layout-fixed tbody td:nth-child(4),
+.table-layout-fixed thead th:nth-child(4) { white-space: normal; word-break: break-word; }
 td.actions .row { display: flex; gap: 10px; }
 td.actions .icon-btn { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; }
 .empty-row td { text-align: center; padding: 40px 16px; color: var(--text-muted); }
@@ -356,7 +359,8 @@ td.actions .icon-btn { width: 32px; height: 32px; display: flex; align-items: ce
   padding: 20px 16px; display: flex; flex-direction: column; gap: 4px;
   position: sticky; top: 0; height: 100vh; overflow-y: auto; z-index: 40;
 }
-.brand { display: flex; align-items: center; gap: 8px; padding: 0 4px 16px; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 0 4px; color: inherit; text-decoration: none; }
+.brand:hover { text-decoration: underline; }
 .brand-name { font-size: 16px; line-height: 24px; font-weight: 600; }
 .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--radius-lg); font-size: 13px; line-height: 18px; font-weight: 600; color: var(--text-secondary); }
 .nav-item:hover { background: var(--surface-muted); color: var(--on-surface); }
@@ -855,8 +859,800 @@ summary.acc-header-nested:hover {
    (Admin data-barang memakai .filter-grid; halaman lain memakai
    form.filters langsung, bukan anak .filters).
    ------------------------------------------------------------------ */
-body[data-page="data-barang"] .filters > form .chips { margin-top: 11px; }
+/* Filter Data Barang Petugas: grid dua kolom — kategori (kiri, boleh
+   membungkus) dan status (kanan atas, satu baris). Status selalu di kolom
+   kanan baris pertama berapa pun jumlah baris kategori. */
+body[data-page="data-barang"] .filters > form { width: 100%; }
+body[data-page="data-barang"] .filters > form > .filter-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: var(--space-md);
+  margin-top: 11px;
+}
+body[data-page="data-barang"] .filters > form > .filter-row > .chips {
+  flex-wrap: wrap;
+  align-items: center;
+}
+body[data-page="data-barang"] .filters > form > .filter-row > .filter-status {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  align-self: stretch;
+  padding-left: var(--space-md);
+  border-left: 1px solid var(--border);
+}
 
-/* Filter status (Semua/Aktif/Nonaktif) pada daftar Data Barang Petugas —
-   baris chip status di bawah chip kategori dengan irama jarak yang sama. */
-body[data-page="data-barang"] .filters > form .filter-status { display: flex; align-items: center; gap: 8px; margin-top: 11px; }
+/* Mobile: satu kolom, status di atas kategori, tanpa garis pemisah. */
+@media (max-width: 767px) {
+  body[data-page="data-barang"] .filters > form > .filter-row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-sm);
+  }
+  body[data-page="data-barang"] .filters > form > .filter-row > .filter-status {
+    order: -1;
+    flex-wrap: wrap;
+    align-self: auto;
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+/* Edit Barang Petugas: baris aksi memakai kelas ganda .form-actions.split —
+   .split (grid, kolom 1fr+340px) menimpa display:flex sehingga grup
+   Batal+Simpan terkunci di kolom kanan dan tidak rata ke batas dalam kartu.
+   Kembalikan flex + space-between khusus di halaman ini (satu-satunya
+   pemakai .form-actions.split; tamb-barang tidak memakainya). */
+body[data-page="form-barang"] .form-actions.split { display: flex; }
+
+/* ==========================================================
+   Floating Action Button (Phone FAB)
+   ========================================================== */
+.fab-phone {
+  position: fixed;
+  bottom: var(--space-xl);
+  right: var(--space-xl);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15), 0 2px 4px rgba(0, 0, 0, 0.1);
+  text-decoration: none;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+.fab-phone:hover,
+.fab-phone:focus {
+  transform: scale(1.05);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2), 0 4px 8px rgba(0, 0, 0, 0.15);
+  background: var(--primary-container);
+  outline: none;
+}
+.fab-phone:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+}
+.fab-phone .material-symbols-rounded {
+  font-size: 28px;
+  line-height: 1;
+}
+.fab-phone[aria-disabled="true"],
+.fab-phone.disabled {
+  opacity: 0.5;
+  pointer-events: none;
+  transform: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+@media (max-width: 599px) {
+  .fab-phone {
+    bottom: var(--space-md);
+    right: var(--space-md);
+    width: 48px;
+    height: 48px;
+  }
+  .fab-phone .material-symbols-rounded {
+    font-size: 24px;
+  }
+}
+
+/* ==========================================================
+   SIGAP responsive layout patch
+   Diambil dari patch lama; tetap paling akhir agar menimpa rule dasar.
+   Scoped to filter cards and table containers; does not change PHP behavior.
+   ========================================================== */
+
+/* Prevent flex/grid content from forcing the application wider than the viewport. */
+.app,
+.main,
+.content {
+  min-width: 0;
+}
+
+.content {
+  width: 100%;
+  max-width: 100%;
+}
+
+.content > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Let the filter layout respond to the actual card width, not only viewport width.
+   This is important when the desktop sidebar reduces the available main content area. */
+.filter-card {
+  min-width: 0;
+  max-width: 100%;
+  container: sigap-filter / inline-size;
+}
+
+.filter-grid {
+  min-width: 0;
+  grid-template-columns: minmax(280px, 2fr) repeat(3, minmax(160px, 1fr)) auto;
+  column-gap: 16px;
+  row-gap: 16px;
+}
+
+.filter-grid > .field,
+.filter-grid > .filter-actions {
+  min-width: 0;
+}
+
+.filter-grid .field input,
+.filter-grid .field select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.filter-actions {
+  justify-content: flex-start;
+  align-items: end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.filter-actions > .btn,
+.filter-actions > .filter-btn {
+  flex: 0 0 auto;
+  min-width: 0;
+  margin: 0;
+  white-space: nowrap;
+}
+
+/* At medium card widths, use two columns and move both actions to a full row. */
+@container sigap-filter (max-width: 1080px) {
+  .filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+    row-gap: 16px;
+  }
+
+  .filter-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
+
+/* On narrow cards, stack all filters and keep both buttons fully visible. */
+@container sigap-filter (max-width: 640px) {
+  .filter-card {
+    padding: 16px;
+  }
+
+  .filter-grid {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 14px;
+  }
+
+  .filter-actions {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(88px, auto);
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .filter-actions > .btn,
+  .filter-actions > .filter-btn {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    justify-content: center;
+  }
+}
+
+/* Horizontal scrolling belongs to the table wrapper, never the page itself. */
+.card.flush {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.table-wrap {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 640px) {
+  .content {
+    padding: 20px 16px;
+    gap: 20px;
+  }
+
+  .card.flush > .table-wrap {
+    padding: 12px;
+  }
+
+  .pager {
+    padding: 12px;
+  }
+
+  .pager .pages {
+    flex-wrap: wrap;
+  }
+}
+
+/* ==========================================================
+   SIGAP table/filter symmetry patch
+   Append after the existing responsive overrides at the end of
+   assets/css/style.css. Align filter panels, table cards, and table content.
+   ========================================================== */
+
+:root {
+  --sigap-data-panel-gutter: 20px;
+}
+
+/* Filter and table panels should occupy the same available content width. */
+.filter-card,
+.card.flush {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* Use the same horizontal inset for filter controls and table content.
+   The card title already uses 20px horizontal padding. */
+.filter-card {
+  padding-left: var(--sigap-data-panel-gutter);
+  padding-right: var(--sigap-data-panel-gutter);
+}
+
+.card.flush > .table-wrap {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding-left: var(--sigap-data-panel-gutter);
+  padding-right: var(--sigap-data-panel-gutter);
+}
+
+/* Keep the table itself aligned to the wrapper's inner edges.
+   Existing min-w-* classes continue to control each table's minimum width. */
+.table-wrap > table {
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+}
+
+/* A common cell rhythm keeps header and body columns visually consistent. */
+.table-wrap thead th,
+.table-wrap tbody td {
+  box-sizing: border-box;
+  vertical-align: middle;
+  padding: 14px 16px;
+}
+
+.table-wrap thead th {
+  text-align: left;
+}
+
+.table-wrap tbody td {
+  text-align: left;
+}
+
+/* Action cells stay at the right edge, matching the SIGAP design direction. */
+.table-wrap tbody td.actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table-wrap tbody td.actions > .row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* On browsers supporting :has(), align the final heading with action cells.
+   Other browsers retain the existing left alignment without breaking layout. */
+.table-wrap table:has(tbody td.actions) thead th:last-child {
+  text-align: right;
+}
+
+/* Optional alignment utilities for tables whose markup explicitly needs them. */
+.table-wrap .cell-center {
+  text-align: center !important;
+}
+
+.table-wrap .cell-right {
+  text-align: right !important;
+}
+
+.table-wrap .cell-left {
+  text-align: left !important;
+}
+
+/* Prevent long text from pushing a column wider than its allocated space. */
+.table-wrap .cell-wrap,
+.table-wrap .row-text {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Keep compact fields and actions inside the filter panel. */
+.filter-grid,
+.filter-grid > .field,
+.filter-grid > .filter-actions,
+.active-filters {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.filter-grid .field input,
+.filter-grid .field select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 640px) {
+  :root {
+    --sigap-data-panel-gutter: 12px;
+  }
+
+  .filter-card {
+    padding-top: 16px;
+    padding-bottom: 16px;
+  }
+
+  .card.flush > .table-wrap {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .table-wrap thead th,
+  .table-wrap tbody td {
+    padding: 12px 10px;
+  }
+}
+
+/* Lebar kolom tetap, tidak tergantung isi */
+.table-wrap > table {
+  table-layout: fixed;
+}
+
+.table-wrap thead th,
+.table-wrap tbody td,
+.table-wrap tbody td:first-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.table-wrap thead th:last-child {
+  width: 140px;
+}
+
+/* Data Barang (admin & petugas), 8 kolom */
+#tbl-data-barang th:nth-child(1), #tbl-barang th:nth-child(1) { width: 11%; }
+#tbl-data-barang th:nth-child(2), #tbl-barang th:nth-child(2) { width: 16%; }
+#tbl-data-barang th:nth-child(3), #tbl-barang th:nth-child(3) { width: 11%; }
+#tbl-data-barang th:nth-child(4), #tbl-barang th:nth-child(4) { width: 12%; }
+#tbl-data-barang th:nth-child(5), #tbl-barang th:nth-child(5) { width: 11%; }
+#tbl-data-barang th:nth-child(6), #tbl-barang th:nth-child(6) { width: 15%; }
+#tbl-data-barang th:nth-child(7), #tbl-barang th:nth-child(7) { width: 10%; }
+#tbl-data-barang th:last-child, #tbl-barang th:last-child { width: 14%; }
+
+/* ------------------------------------------------------------------
+   Form Barang Petugas: split layout with form and info card.
+   Desktop: grid 1fr + 320px (info card fixed width).
+   Mobile: info card drops below form.
+   ------------------------------------------------------------------ */
+body[data-page="form-barang"] .split.form-barang {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  column-gap: var(--space-lg);
+}
+
+body[data-page="form-barang"] .split.form-barang .card {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+}
+
+body[data-page="form-barang"] .split.form-barang .card > form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+body[data-page="form-barang"] .split.form-barang .field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+body[data-page="form-barang"] .split.form-barang .field > label {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+body[data-page="form-barang"] .split.form-barang .input,
+body[data-page="form-barang"] .split.form-barang .select {
+  height: 42px;
+  padding: 0 12px;
+  font-size: 14px;
+  line-height: 20px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-primary);
+}
+
+body[data-page="form-barang"] .split.form-barang .form-row {
+  display: flex;
+  flex-direction: row;
+  gap: 16px;
+  flex-wrap: nowrap;
+}
+
+body[data-page="form-barang"] .split.form-barang .form-row .field {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+body[data-page="form-barang"] .split.form-barang .form-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+body[data-page="form-barang"] .split.form-barang .form-actions .btn {
+  min-width: 0;
+  margin: 0;
+}
+
+body[data-page="form-barang"] .card.info-card {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+body[data-page="form-barang"] .card.info-card .t-headline-sm {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+  margin: 0 0 12px 0;
+}
+
+body[data-page="form-barang"] .card.info-card .hint-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+body[data-page="form-barang"] .card.info-card .hint-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+body[data-page="form-barang"] .card.info-card .hint-item .num {
+  flex-shrink: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--primary);
+  background: var(--primary-container);
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Mobile: stacked layout, info card below form */
+@media (max-width: 767px) {
+  body[data-page="form-barang"] .split.form-barang {
+    grid-template-columns: 1fr;
+    row-gap: var(--space-lg);
+  }
+}
+
+.card > form { display: flex; flex-direction: column; gap: 16px; }
+
+/* Notifikasi */
+.notification-container {
+  position: relative;
+  display: inline-block;
+}
+
+#notification-btn {
+  position: relative;
+  background: transparent;
+  border: none;
+  color: var(--on-surface);
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 50%;
+  transition: background-color 0.2s;
+}
+
+#notification-btn:hover,
+#notification-btn:focus-visible {
+  background: var(--surface-muted);
+}
+
+#notification-marker {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: transparent;
+}
+
+#notification-marker.new {
+  background: var(--primary-container);
+}
+
+#notification-count {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  background: var(--error);
+  color: var(--on-primary);
+  border-radius: 50%;
+  padding: 2px 6px;
+  font-size: 12px;
+  font-weight: 500;
+  min-width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.notification-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 360px;
+  max-height: 380px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  z-index: 101;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 600px) {
+  .notification-dropdown {
+    position: fixed;
+    top: 72px;
+    bottom: auto;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: 55vh;
+  }
+}
+
+.notification-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.notification-header h3 {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--on-surface);
+  margin: 0;
+}
+
+.close-btn {
+  background: transparent;
+  border: none;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 0;
+  margin: 0;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.close-btn:hover,
+.close-btn:focus-visible {
+  background: var(--surface-muted);
+  color: var(--on-surface);
+}
+
+.notification-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.notification-item {
+  border-bottom: 1px solid var(--border);
+}
+
+.notification-item:last-child {
+  border-bottom: none;
+}
+
+.notification-link {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 16px;
+  text-decoration: none;
+  color: var(--on-surface);
+  transition: background-color 0.2s;
+}
+
+.notification-link:hover,
+.notification-link:focus-visible {
+  background: var(--surface-muted);
+  outline: 2px solid var(--primary-container);
+  outline-offset: -2px;
+}
+
+.notification-item.is-unread .notification-link {
+  position: relative;
+  padding-left: 20px;
+}
+
+.notification-item.is-unread .notification-link::before {
+  content: '';
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary-container);
+  transform: translateY(-50%);
+}
+
+.notification-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.notification-kode {
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--on-surface);
+}
+
+.notification-time {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.notification-desc {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin-top: 4px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.notification-empty {
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.notification-empty .material-symbols-rounded {
+  font-size: 24px;
+}
+
+#confirm-dialog {
+  max-width: 340px;
+  padding: 20px;
+  border-radius: var(--radius-xl);
+}
+
+#confirm-dialog h3 {
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+
+#confirm-dialog p {
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
+#confirm-dialog button[data-dialog-ok],
+#confirm-dialog button[data-dialog-cancel] {
+  height: 34px;
+  font-size: 13px;
+}
+
+/* Kolom Aksi selalu rata kanan, ada data atau tidak */
+.table-wrap table thead th:last-child {
+  text-align: right;
+}
+
+/* Kolom Aksi rata kiri */
+.table-wrap thead th:last-child,
+.table-wrap tbody td:last-child:not([colspan]) {
+  text-align: left !important;
+}
+
+.table-wrap tbody td:last-child > .row {
+  justify-content: flex-start !important;
+}
+
+.form-narrow { max-width: 640px; width: 100%; }
+
+/* Angka pada Alur Pendataan Barang: teks biasa */
+.info-card .hint-item .num {
+  background: transparent !important;
+  color: var(--text-muted) !important;
+  width: 16px;
+  height: auto;
+  border-radius: 0;
+  justify-content: flex-start;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+
+.info-card .hint-item .num::after {
+  content: ".";
+}

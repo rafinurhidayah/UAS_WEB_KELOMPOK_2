@@ -52,6 +52,8 @@ $filtersAll = array_merge($filtersCount, [
 $reports = $reportModel->all($filtersAll);
 
 $pageTitle = 'Manajemen Laporan';
+$dataPage = 'manajemen';
+$basePath = '../../';
 $activeMenu = 'manajemen-laporan';
 
 $statusBadgeMap = [
@@ -62,27 +64,14 @@ $statusBadgeMap = [
     STATUS_LAPORAN_DITOLAK      => 'ditolak',
 ];
 ?>
-<!doctype html>
-<html lang="id">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= $pageTitle ?> | SIPERUSAK</title>
-<meta name="description" content="SIPERUSAK: portal pelaporan kerusakan fasilitas kampus.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../assets/css/style.css">
-</head>
-<body data-page="manajemen" data-base="../../">
+<?php require __DIR__ . '/../../app/views/layouts/head.php'; ?>
 <div class="app">
 <?php require __DIR__ . '/../../app/views/layouts/sidebar.php'; ?>
 <div class="main">
   <?php require __DIR__ . '/../../app/views/layouts/topbar.php'; ?>
   <main class="content">
     <div class="page-head">
-      <div class="titles"><h1 class="t-display-m">Manajemen Laporan</h1><p class="secondary">Cari, filter, dan pantau seluruh laporan beserta riwayat perubahan statusnya.</p></div>
+      <div class="titles"><h1 class="t-display-m">Manajemen Laporan</h1></div>
     </div>
 <div class="stack">
 <form method="GET" class="filters">

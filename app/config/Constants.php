@@ -2,18 +2,18 @@
 declare(strict_types=1);
 
 /**
- * Konstanta global aplikasi SIPERUSAK.
+ * Konstanta global aplikasi SIGAP.
  *
  * Seluruh nilai ENUM di file ini WAJIB sama persis dengan
  * database/schema.sql agar tidak terjadi mismatch saat query.
  */
 
 if (!defined('APP_NAME')) {
-    define('APP_NAME', 'SIPERUSAK');
+    define('APP_NAME', 'SIGAP');
 }
 
 if (!defined('APP_TIMEZONE')) {
-    define('APP_TIMEZONE', 'Asia/Jakarta');
+    define('APP_TIMEZONE', 'Asia/Makassar');
 }
 
 if (!defined('APP_ROOT')) {
@@ -109,7 +109,7 @@ if (!defined('ALLOWED_IMAGE_EXTENSIONS')) {
 // Sesi & keamanan
 // ---------------------------------------------------------------------
 if (!defined('SESSION_NAME')) {
-    define('SESSION_NAME', 'SIPERUSAK_SESSION');
+    define('SESSION_NAME', 'SIGAP_SESSION');
 }
 
 if (!defined('AUTH_SESSION_KEY')) {
@@ -261,3 +261,14 @@ if (!defined('REPORT_CODE_SEQUENCE_LENGTH')) {
 
 // Terapkan timezone agar tanggal kode laporan konsisten (WIB).
 date_default_timezone_set(APP_TIMEZONE);
+
+// ---------------------------------------------------------------------
+// Kontak layanan
+// ---------------------------------------------------------------------
+if (!defined('CONTACT_PHONE')) {
+    define('CONTACT_PHONE', '+6281234567890');
+}
+
+if (!defined('CONTACT_EMAIL')) {
+    define('CONTACT_EMAIL', 'sigap@kampus.ac.id');
+}

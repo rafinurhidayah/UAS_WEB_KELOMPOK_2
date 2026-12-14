@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../app/core/Auth.php';
+require_once __DIR__ . '/../../app/core/Helper.php';
+require_once __DIR__ . '/../../app/config/Constants.php';
 require_once __DIR__ . '/../../app/models/ReportModel.php';
 require_once __DIR__ . '/../../app/controllers/PetugasController.php';
 
@@ -63,7 +65,14 @@ $fmtDateTime = static fn ($val): string => (($ts = strtotime((string) $val)) > 0
 $idPetugasRow = ($report['id_petugas'] ?? null) !== null ? (int) $report['id_petugas'] : null;
 $myId = (int) ($currentUser['id_user'] ?? 0);
 $assignedOther = $idPetugasRow !== null && $idPetugasRow !== $myId;
+
+// Form aksi mengikuti status saat ini (PRD §7): Menunggu → verifikasi/tolak,
+// Diverifikasi → mulai proses, Diproses → penyelesaian; Selesai/Ditolak
+// bersifat terminal (hanya informasi). Validasi server tetap penentu.
 $canVerify = $statusSaatIni === STATUS_LAPORAN_MENUNGGU && !$assignedOther;
+$canStartProcessing = $statusSaatIni === STATUS_LAPORAN_DIVERIFIKASI && !$assignedOther;
+$canComplete = $statusSaatIni === STATUS_LAPORAN_DIPROSES && !$assignedOther;
+$isTerminal = in_array($statusSaatIni, [STATUS_LAPORAN_SELESAI, STATUS_LAPORAN_DITOLAK], true);
 
 // Label penugasan sesuai keputusan UI: "Belum Ditugaskan" /
 // "Ditugaskan kepada Anda" / "Ditugaskan kepada [Nama]".
@@ -83,22 +92,11 @@ $assignmentDisplay = match (true) {
 $flashes = Helper::allFlash();
 
 $pageTitle = 'Detail Laporan ' . Helper::e($report['kode_laporan'] ?? '');
+$dataPage = 'petugas-detail';
+$basePath = '../../';
 $activeMenu = 'daftar-laporan';
 ?>
-<!doctype html>
-<html lang="id">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= $pageTitle ?> | SIPERUSAK</title>
-<meta name="description" content="SIPERUSAK: portal pelaporan kerusakan fasilitas kampus.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../assets/css/style.css">
-</head>
-<body data-page="petugas-detail" data-base="../../">
+<?php require __DIR__ . '/../../app/views/layouts/head.php'; ?>
 <div class="app">
 <?php require __DIR__ . '/../../app/views/layouts/sidebar.php'; ?>
 <div class="main">
@@ -174,15 +172,67 @@ $activeMenu = 'daftar-laporan';
       <button class="btn btn-danger btn-block" type="submit" name="action" value="reject_report" id="btn-reject"><span class="material-symbols-rounded" aria-hidden="true">cancel</span>Tolak Laporan</button>
     </div>
   </form>
+  <?php elseif ($canStartProcessing): ?>
+  <form class="card" id="process-form" method="post" action="detail-laporan.php" novalidate>
+    <h2 class="t-headline-sm">Tindak Lanjut Laporan</h2>
+    <?= Helper::csrfField() ?>
+    <input type="hidden" name="id_laporan" value="<?= $idLaporan ?>">
+    <div class="field" id="field-catatan-proses">
+      <label for="f-catatan-proses">Catatan Perkembangan (Opsional)</label>
+      <textarea class="textarea" id="f-catatan-proses" name="catatan" rows="3" placeholder="Misalnya: suku cadang sedang dipesan." aria-describedby="catatan-proses-hint catatan-proses-error"></textarea>
+      <p class="t-caption muted" id="catatan-proses-hint">Opsional — catatan ini tersimpan pada riwayat status laporan.</p>
+      <p class="field-error" id="catatan-proses-error" role="alert"></p>
+    </div>
+    <div class="stack-sm" style="margin-top:12px">
+      <button class="btn btn-primary btn-block" type="submit" name="action" value="start_processing" id="btn-start-processing"><span class="material-symbols-rounded" aria-hidden="true">build</span>Mulai Proses</button>
+    </div>
+  </form>
+  <?php elseif ($canComplete): ?>
+  <form class="card" id="complete-form" method="post" action="detail-laporan.php" novalidate>
+    <h2 class="t-headline-sm">Penyelesaian Laporan</h2>
+    <?= Helper::csrfField() ?>
+    <input type="hidden" name="id_laporan" value="<?= $idLaporan ?>">
+    <div class="field" id="field-catatan-selesai">
+      <label for="f-catatan-selesai">Catatan Penyelesaian</label>
+      <textarea class="textarea" id="f-catatan-selesai" name="catatan" rows="3" placeholder="Wajib diisi. Jelaskan tindakan perbaikan yang dilakukan." aria-describedby="catatan-selesai-hint catatan-selesai-error"></textarea>
+      <p class="t-caption muted" id="catatan-selesai-hint">Wajib diisi — tersimpan pada riwayat status laporan.</p>
+      <p class="field-error" id="catatan-selesai-error" role="alert"></p>
+    </div>
+    <div class="field" id="field-kondisi">
+      <label for="f-kondisi">Kondisi Barang Setelah Perbaikan</label>
+      <select class="select" id="f-kondisi" name="kondisi" aria-describedby="kondisi-hint kondisi-error">
+        <option value="">Pilih kondisi barang</option>
+        <?php foreach (KONDISI_LIST as $kondisiOption): ?>
+        <option value="<?= Helper::e($kondisiOption) ?>"><?= Helper::e($kondisiMap[$kondisiOption] ?? $kondisiOption) ?></option>
+        <?php endforeach; ?>
+      </select>
+      <p class="t-caption muted" id="kondisi-hint">Wajib dipilih — memperbarui kondisi barang pada data fasilitas.</p>
+      <p class="field-error" id="kondisi-error" role="alert"></p>
+    </div>
+    <div class="stack-sm" style="margin-top:12px">
+      <button class="btn btn-primary btn-block" type="submit" name="action" value="complete_report" id="btn-complete"><span class="material-symbols-rounded" aria-hidden="true">task_alt</span>Selesaikan Laporan</button>
+    </div>
+  </form>
   <?php elseif ($assignedOther): ?>
-  <div class="card"><h2 class="t-headline-sm">Verifikasi Laporan</h2>
-    <div class="note" role="status"><span class="material-symbols-rounded" aria-hidden="true">info</span><span>Laporan ini ditugaskan kepada <?= Helper::e($assignedName) ?>. Anda hanya memiliki hak melihat, bukan mengubah status laporan ini — tombol Verifikasi dan Tolak hanya tersedia bagi petugas penerima penugasan.</span></div>
+  <div class="card"><h2 class="t-headline-sm">Aksi Laporan</h2>
+    <div class="note" role="status"><span class="material-symbols-rounded" aria-hidden="true">info</span><span>Laporan ini ditugaskan kepada <?= Helper::e($assignedName) ?>. Anda hanya memiliki hak melihat, bukan mengubah status laporan ini — tombol Verifikasi, Tolak, Mulai Proses, dan Selesaikan Laporan hanya tersedia bagi petugas penerima penugasan.</span></div>
+  </div>
+  <?php elseif ($isTerminal): ?>
+  <div class="card"><h2 class="t-headline-sm">Status Akhir Laporan</h2>
+    <div class="note" role="status"><span class="material-symbols-rounded" aria-hidden="true"><?= $statusSaatIni === STATUS_LAPORAN_SELESAI ? 'task_alt' : 'cancel' ?></span><span>
+      <?php if ($statusSaatIni === STATUS_LAPORAN_SELESAI): ?>
+        Laporan ini sudah <strong>Selesai</strong><?= ($report['selesai_at'] ?? null) !== null ? ' pada ' . $fmtDateTime($report['selesai_at']) : '' ?> dan tidak dapat diubah lagi.
+      <?php else: ?>
+        Laporan ini <strong>Ditolak</strong> dan tidak dapat diubah lagi. Alasan penolakan tercatat pada riwayat status.
+      <?php endif; ?>
+    </span></div>
   </div>
   <?php else: ?>
-  <div class="card"><h2 class="t-headline-sm">Verifikasi Laporan</h2>
-    <div class="note" role="status"><span class="material-symbols-rounded" aria-hidden="true">info</span><span>Laporan ini berstatus <?= Helper::e($statusSaatIni) ?> dan tidak memerlukan verifikasi.</span></div>
+  <div class="card"><h2 class="t-headline-sm">Aksi Laporan</h2>
+    <div class="note" role="status"><span class="material-symbols-rounded" aria-hidden="true">info</span><span>Laporan ini berstatus <?= Helper::e($statusSaatIni) ?> dan tidak memerlukan aksi dari Anda saat ini.</span></div>
   </div>
   <?php endif; ?>
+
   <section class="card"><h2 class="t-headline-sm">Riwayat Status</h2>
     <?php if ($history === []): ?>
     <div class="empty-state">
@@ -201,12 +251,8 @@ $activeMenu = 'daftar-laporan';
     <?php endif; ?>
   </section>
 </div>
-</div>
   </main>
-</div>
 </div>
 <?= Auth::userScript() ?>
 <script src="../../assets/js/app.js"></script>
 <script src="../../assets/js/pages/petugas/detail-laporan.js"></script>
-</body>
-</html>
